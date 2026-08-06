@@ -1,0 +1,21 @@
+# deps / build junk
+node_modules/
+.DS_Store
+*.log
+.env
+.env.*
+.vercel
+dist/
+
+# local-only / private
+backups/
+screenshots/
+attachments/
+artifacts/
+.tmp/
+.cache/
+
+# editor
+.idea/
+.vscode/
+*.swp

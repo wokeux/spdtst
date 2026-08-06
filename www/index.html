@@ -1,0 +1,4979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="spdtst — Cloudflare speed test + CS2 region latency." />
+  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="application-name" content="spdtst" />
+  <meta name="apple-mobile-web-app-title" content="spdtst" />
+  <meta property="og:title" content="spdtst" />
+  <meta property="og:description" content="Cloudflare speed test + CS2 region latency." />
+  <meta property="og:type" content="website" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
+  <link rel="manifest" href="/site.webmanifest" />
+  <title>spdtst — speed test</title>
+  <style>
+    :root {
+      --bg: #000;
+      --surface: #0e0e0e;
+      --surface-2: #141414;
+      --elevated: #0a0a0a;
+      --border: #1f1f1f;
+      --border-strong: #2c2c2c;
+      --text: #f2f2f2;
+      --soft: #c8c8c8;
+      --muted: #8a8a8a;
+      --dim: #8a8a8a;
+      --faint: #6b6b6b;
+      --track: #1a1a1a;
+      --green: #34d399;
+      --green-dim: rgba(52, 211, 153, 0.14);
+      --green-border: rgba(52, 211, 153, 0.35);
+      --orange: #fbbf24;
+      --orange-dim: rgba(251, 191, 36, 0.12);
+      --orange-border: rgba(251, 191, 36, 0.35);
+      --red: #f87171;
+      --red-dim: rgba(248, 113, 113, 0.12);
+      --red-border: rgba(248, 113, 113, 0.35);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring: cubic-bezier(0.16, 1, 0.3, 1);
+      --dur: 0.35s;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      height: 100dvh;
+      max-height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.4;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 16px 10px;
+      background:
+        radial-gradient(ellipse 80% 40% at 50% -10%, #161616 0%, transparent 55%),
+        var(--bg);
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      cursor: pointer;
+    }
+    button:disabled { cursor: not-allowed; }
+
+    .shell {
+      width: 100%;
+      max-width: 1100px;
+      flex: 1;
+      min-height: 0;
+      height: 100%;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 0 2px;
+      flex-shrink: 0;
+      opacity: 0;
+      animation: rise 0.65s var(--spring) 0.04s forwards;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: inherit;
+    }
+    .brand-mark {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: transparent;
+      border: none;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      transition: border-color var(--dur) var(--ease), transform var(--dur) var(--spring);
+    }
+    .brand:hover .brand-mark { transform: scale(1.04); }
+    .brand-mark img {
+      width: 28px; height: 28px;
+      display: block;
+      border-radius: 8px;
+    }
+    .brand-mark svg { width: 15px; height: 15px; color: var(--soft); }
+    .brand-text { display: flex; flex-direction: column; gap: 1px; }
+    .brand-name { font-size: 0.98rem; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1; font-variant-ligatures: none; }
+    .brand-sub {
+      font-size: 0.68rem; color: var(--dim);
+      letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500;
+    }
+
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.74rem;
+      color: var(--soft);
+      font-variant-numeric: tabular-nums;
+    }
+    .pill .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--dim); flex-shrink: 0;
+      transition: background 0.4s var(--ease), box-shadow 0.4s var(--ease);
+    }
+    .pill.live .dot {
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.15);
+      animation: pulseDot 1.8s var(--ease) 3; /* 3 pulses then rest */
+    }
+    .pill .label { color: var(--dim); }
+    .pill .value { color: var(--soft); font-weight: 500; }
+    #meta-ip {
+      display: inline-block;
+      min-width: 7.5ch;
+      opacity: 1;
+      transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #meta-ip.is-fading {
+      opacity: 0;
+      will-change: opacity;
+    }
+
+    .btn-link {
+      position: relative;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 8px 12px;
+      min-height: 36px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      transition: color 0.25s var(--ease), border-color 0.25s var(--ease), background 0.25s var(--ease);
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+    .btn-link:hover:not(:disabled) { color: var(--text); border-color: #444; background: var(--surface-2); }
+    .btn-link:disabled { opacity: 0.55; cursor: default; }
+    .btn-link.hidden { display: none; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      align-items: stretch;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      animation: rise 0.7s var(--spring) 0.12s forwards;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.4);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px 0;
+      flex: 0 0 auto;
+      min-height: 46px;
+      box-sizing: border-box;
+    }
+    .panel-title {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+    .panel-desc {
+      margin-top: 2px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.3;
+    
+      min-height: 1.35em;
+      line-height: 1.35;
+    }
+    .panel-status {
+      font-size: 0.72rem;
+      color: var(--dim);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+      white-space: nowrap;
+      transition: color 0.3s var(--ease);
+    }
+    .panel-status.active { color: var(--soft); }
+
+    .speed-body, .cs2-body {
+      padding: 10px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Compact metrics — don't stretch into tall empty cards */
+    .speed-body > .metrics {
+      flex: 0 0 auto;
+      align-content: start;
+      grid-auto-rows: auto;
+    }
+    .speed-body > .stats-block {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    .speed-body > .panel-actions {
+      margin-top: auto;
+    }
+    /* keep actions at bottom of both panels */
+    .speed-body > .panel-actions,
+    .cs2-body > .panel-actions {
+      margin-top: auto;
+    }
+
+    .hero-live {
+      text-align: center;
+      padding: 0;
+      flex: 0 0 64px;
+      height: 64px;
+      min-height: 64px;
+      max-height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      box-sizing: border-box;
+      overflow: visible;
+    }
+    .phase-label {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--dim);
+      font-weight: 600;
+      min-height: 0;
+      line-height: 1.15;
+      transition: color 0.3s var(--ease);
+      flex-shrink: 0;
+    }
+    .phase-label.active { color: var(--muted); }
+
+    .live-single {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      min-width: 0;
+    }
+    .live-single.is-hidden { display: none; }
+
+    .live-value {
+      font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+      font-weight: 600;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+      min-height: 0;
+      padding-bottom: 1px; /* avoid glyph descender / unit clip */
+    }
+    .live-unit {
+      display: block;
+      margin-top: 0;
+      font-size: 0.66rem;
+      color: var(--muted);
+      font-weight: 500;
+      min-height: 0;
+      line-height: 1.25;
+      padding-bottom: 1px;
+    }
+
+    /* Complete: download + upload side by side */
+    .live-dual {
+      display: none;
+      align-items: stretch;
+      justify-content: center;
+      gap: 22px;
+      width: 100%;
+      min-width: 0;
+    }
+    .live-dual.is-on {
+      display: flex;
+    }
+    .live-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      min-width: 0;
+    }
+    .live-col .live-value {
+      font-size: clamp(1.15rem, 2.1vw, 1.45rem);
+    }
+    .live-col .live-unit {
+      font-size: 0.6rem;
+      letter-spacing: 0.02em;
+    }
+    .live-divider {
+      width: 1px;
+      align-self: stretch;
+      background: var(--border);
+      opacity: 0.9;
+      margin: 2px 0;
+    }
+
+    /* Speed live meter */
+    .meter {
+      padding: 0;
+      width: 100%;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 5px; /* label → track (same as .cs2-progress) */
+      flex-shrink: 0;
+    }
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--dim);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin: 0;
+      font-weight: 500;
+      height: 16px;
+      min-height: 16px;
+      max-height: 16px;
+      line-height: 16px;
+      box-sizing: border-box;
+    }
+    .meter-track {
+      position: relative;
+      width: 100%;
+      height: 12px;
+      min-height: 12px;
+      max-height: 12px;
+      margin: 0;
+      background: #1a1a1a;
+      border-radius: 999px;
+      overflow: hidden;
+      isolation: isolate;
+      clip-path: inset(0 round 999px);
+      -webkit-clip-path: inset(0 round 999px);
+      transform: translateZ(0);
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+    .meter-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      max-width: 100%;
+      height: auto;
+      border-radius: 999px; /* rounded tip — track clip-path keeps it inside */
+      background: linear-gradient(90deg, #1e3a8a, #2563eb 30%, #38bdf8 65%, #f8fafc);
+      box-shadow: none;
+      filter: none;
+      transform: none;
+      opacity: 1;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease;
+    }
+    .meter-fill.running {
+      background: linear-gradient(90deg, #1d4ed8, #0ea5e9 40%, #7dd3fc 75%, #fff);
+    }
+    .meter-fill.fade-out {
+      opacity: 0;
+    }
+    .meter-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 0; /* gap on .meter handles spacing */
+      font-size: 0.72rem;
+      color: var(--dim);
+      font-variant-numeric: tabular-nums;
+      height: 16px;
+      min-height: 16px;
+      line-height: 16px;
+      box-sizing: border-box;
+    }
+
+    /* CS2 progress — monochrome, matches speed meter */
+    .cs2-progress {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 0;
+      margin: 0;
+      flex-shrink: 0;
+    }
+    .cs2-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--dim);
+      font-variant-numeric: tabular-nums;
+      height: 16px;
+      min-height: 16px;
+      max-height: 16px;
+      line-height: 16px;
+      box-sizing: border-box;
+      margin: 0;
+    }
+    .cs2-progress-meta .label { color: var(--muted); font-weight: 500; }
+    .cs2-progress-meta .pct {
+      color: var(--soft);
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    /* Identical box model to .meter-track / .meter-fill.
+       clip-path forces the fill inside the grey (overflow alone can fail when
+       opacity/will-change promotes a compositing layer). Square fill tip so
+       nothing can stick out past the track. */
+    .cs2-track {
+      position: relative;
+      width: 100%;
+      height: 12px;
+      min-height: 12px;
+      max-height: 12px;
+      margin: 0;
+      background: #1a1a1a;
+      border-radius: 999px;
+      overflow: hidden;
+      isolation: isolate;
+      clip-path: inset(0 round 999px);
+      -webkit-clip-path: inset(0 round 999px);
+      transform: translateZ(0);
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+    .cs2-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      right: auto;
+      bottom: 0;
+      width: 0%;
+      max-width: 100%;
+      height: auto; /* top+bottom pin to track */
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 999px; /* same rounded tip as speed meter */
+      opacity: 1;
+      /* Valve CS2: blue → amber/orange */
+      background: linear-gradient(90deg, #1e3a8a 0%, #3b82f6 40%, #f59e0b 75%, #f97316 100%);
+      box-shadow: none;
+      filter: none;
+      transform: none;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease;
+    }
+    .cs2-fill.running {
+      background: linear-gradient(90deg, #1d4ed8 0%, #38bdf8 35%, #fbbf24 70%, #f97316 100%);
+    }
+    .cs2-fill.fade-out {
+      opacity: 0;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.4s ease;
+    }
+    /* FACEIT: dark orange brand */
+    .cs2-progress.is-faceit .cs2-fill {
+      background: linear-gradient(90deg, #7c2d12 0%, #c2410c 35%, #ea580c 70%, #fb923c 100%);
+    }
+    .cs2-progress.is-faceit .cs2-fill.running {
+      background: linear-gradient(90deg, #9a3412 0%, #ea580c 40%, #f97316 75%, #fdba74 100%);
+    }
+    .cs2-progress.is-faceit .cs2-progress-meta .pct {
+      color: #fdba74;
+    }
+    .cs2-progress:not(.is-faceit) .cs2-progress-meta .pct {
+      color: #93c5fd;
+    }
+
+    /* Shared panel footer for aligned buttons */
+    .panel-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: auto;
+      padding-top: 2px;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .phase-steps {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .phase-chip {
+      font-size: 0.62rem;
+      color: var(--faint);
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      font-weight: 500;
+      transition: color 0.35s var(--ease), border-color 0.35s var(--ease), background 0.35s var(--ease);
+    }
+    .phase-chip.active {
+      color: var(--text);
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+    }
+    .phase-chip.done { color: var(--muted); }
+    .phase-chip.done::before { content: "✓ "; opacity: 0.5; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      flex: 0 0 auto;
+      min-height: 0;
+      align-content: start;
+    }
+    .metric {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      min-height: 0;
+      height: auto;
+      transition:
+        border-color 0.45s var(--ease),
+        background 0.45s var(--ease),
+        box-shadow 0.45s var(--ease),
+        transform 0.4s var(--spring);
+    }
+    .metric.tone-good {
+      border-color: var(--green-border);
+      background: linear-gradient(180deg, var(--green-dim), var(--elevated) 70%);
+      box-shadow: inset 0 0 0 1px rgba(52, 211, 153, 0.06);
+    }
+    .metric.tone-fair {
+      border-color: var(--orange-border);
+      background: linear-gradient(180deg, var(--orange-dim), var(--elevated) 70%);
+    }
+    .metric.tone-poor {
+      border-color: var(--red-border);
+      background: linear-gradient(180deg, var(--red-dim), var(--elevated) 70%);
+    }
+    .metric.pulse { transform: translateY(-1px); }
+
+    .metric-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+    .metric-label {
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--dim);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .metric-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 3px;
+      min-width: 0;
+    }
+    .metric-value {
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      transition: color 0.4s var(--ease);
+    }
+    .metric-value.dim { color: var(--faint); }
+    .metric.tone-good .metric-value { color: var(--green); }
+    .metric.tone-fair .metric-value { color: var(--orange); }
+    .metric.tone-poor .metric-value { color: var(--red); }
+
+    .metric-unit {
+      font-size: 0.62rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .metric-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.58rem;
+      font-weight: 600;
+      color: var(--dim);
+      min-height: 0;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      transition: color 0.4s var(--ease);
+    }
+    .metric-status .sdot {
+      width: 4px; height: 4px; border-radius: 50%;
+      background: currentColor; opacity: 0.9;
+      flex-shrink: 0;
+    }
+    .status-good { color: var(--green); }
+    .status-fair { color: var(--orange); }
+    .status-poor { color: var(--red); }
+
+    .bar {
+      position: relative;
+      height: 3px;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 1px;
+      /* clip keeps fill tip fully rounded inside the track */
+      clip-path: inset(0 round 999px);
+      -webkit-clip-path: inset(0 round 999px);
+    }
+    .bar > i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      display: block;
+      height: auto;
+      width: 0%;
+      max-width: 100%;
+      border-radius: 999px;
+      background: #ef4444; /* starts red; JS shifts red→orange→green with fill */
+      opacity: 1;
+      transition: background-color 0.12s linear, opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .bar > i.fade-out {
+      opacity: 0;
+    }
+    /* Fill color is set live by barColorAt() — red→orange→green with width */
+
+    .stats-block {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+    /* Same border weight as metric cards — no gap+border double line */
+    .stat-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      border-radius: 0;
+      overflow: visible;
+      flex: 0 0 auto;
+    }
+    .stat-item {
+      text-align: left;
+      min-width: 0;
+      padding: 8px 10px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      box-sizing: border-box;
+    }
+    .stat-item .k {
+      font-size: 0.56rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--dim);
+      font-weight: 600;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stat-item .v {
+      font-size: 0.8rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--soft);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stat-item .v.dim { color: var(--faint); }
+    .stat-item .v.tone-good { color: var(--green); }
+    .stat-item .v.tone-fair { color: var(--orange); }
+    .stat-item .v.tone-poor { color: var(--red); }
+
+    .bloat-card {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-rows: auto minmax(88px, 1fr);
+      gap: 16px 16px; /* more space above graph so layout feels even */
+      align-items: center;
+      padding: 14px 14px 12px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      transition: border-color 0.4s var(--ease), background 0.4s var(--ease);
+    }
+    .bloat-card.tone-good {
+      border-color: var(--green-border);
+      background: linear-gradient(135deg, var(--green-dim), var(--elevated) 55%);
+    }
+    .bloat-card.tone-fair {
+      border-color: var(--orange-border);
+      background: linear-gradient(135deg, var(--orange-dim), var(--elevated) 55%);
+    }
+    .bloat-card.tone-poor {
+      border-color: var(--red-border);
+      background: linear-gradient(135deg, var(--red-dim), var(--elevated) 55%);
+    }
+    .bloat-score-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+      min-width: 76px;
+      min-height: 88px;
+      padding: 10px 12px 8px;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .bloat-score {
+      font-size: 1.9rem;
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .bloat-card.tone-good .bloat-score { color: var(--green); }
+    .bloat-card.tone-fair .bloat-score { color: var(--orange); }
+    .bloat-card.tone-poor .bloat-score { color: var(--red); }
+    .bloat-letter {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--soft);
+    }
+    .bloat-card.tone-good .bloat-letter { color: var(--green); }
+    .bloat-card.tone-fair .bloat-letter { color: var(--orange); }
+    .bloat-card.tone-poor .bloat-letter { color: var(--red); }
+    .bloat-score-label {
+      margin-top: 2px;
+      font-size: 0.52rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--dim);
+      font-weight: 600;
+    }
+    .bloat-main {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 9px;
+      padding-top: 2px;
+    }
+    .bloat-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bloat-title {
+      font-size: 0.62rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--dim);
+      font-weight: 600;
+    }
+    .bloat-delta {
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--soft);
+    }
+    .bloat-card.tone-good .bloat-delta { color: var(--green); }
+    .bloat-card.tone-fair .bloat-delta { color: var(--orange); }
+    .bloat-card.tone-poor .bloat-delta { color: var(--red); }
+    .bloat-flow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .bloat-chip {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 5px 9px;
+      border-radius: 8px;
+      background: rgba(255,255,255,0.035);
+      border: 1px solid rgba(255,255,255,0.07);
+      min-width: 4.8rem;
+    }
+    .bloat-chip .bk {
+      font-size: 0.52rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--dim);
+      font-weight: 600;
+    }
+    .bloat-chip .bv {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+    .bloat-arrow {
+      color: var(--dim);
+      font-size: 0.85rem;
+      opacity: 0.65;
+      flex-shrink: 0;
+    }
+    /* Score bar — full-bleed track; fill reaches end at 100% */
+    .bloat-bar {
+      position: relative;
+      height: 3px;
+      width: 100%;
+      background: var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 1px;
+      isolation: isolate;
+      clip-path: inset(0 round 999px);
+      -webkit-clip-path: inset(0 round 999px);
+      transform: translateZ(0);
+    }
+    .bloat-bar > i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      display: block;
+      height: auto;
+      width: 100%;
+      max-width: none;
+      border-radius: 999px;
+      background: #555;
+      transform-origin: left center;
+      transform: scaleX(0);
+      opacity: 1;
+      transition: background 0.35s ease, opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .bloat-card.tone-good .bloat-bar > i { background: var(--green); }
+    .bloat-card.tone-fair .bloat-bar > i { background: var(--orange); }
+    .bloat-card.tone-poor .bloat-bar > i { background: var(--red); }
+    .bloat-bar > i.fade-out { opacity: 0; }
+    .bloat-note {
+      font-size: 0.62rem;
+      color: var(--dim);
+      line-height: 1.35;
+      margin: 0;
+    }
+    .bloat-graph-col {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      height: 100%;
+      gap: 8px;
+      padding-top: 2px;
+      justify-content: flex-end; /* sit graph + legend toward bottom of card */
+    }
+    .bloat-graph-wrap {
+      position: relative;
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 78px;
+      max-height: none;
+      border-radius: 8px;
+      background: rgba(0,0,0,0.28);
+      border: 1px solid rgba(255,255,255,0.05);
+      overflow: visible; /* allow tooltip to escape */
+      cursor: crosshair;
+      touch-action: none;
+      z-index: 1;
+    }
+    .bloat-graph-clip {
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .bloat-graph-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    .bloat-graph-legend {
+      position: static;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      margin-top: 0;
+      padding-bottom: 1px;
+      flex-shrink: 0;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .bloat-graph-clip { pointer-events: none; }
+    .bloat-graph-wrap { isolation: isolate; }
+    .bloat-graph-legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.52rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--dim);
+      font-weight: 600;
+    }
+    .bloat-graph-legend span::before {
+      content: "";
+      width: 8px;
+      height: 2px;
+      border-radius: 1px;
+      background: currentColor;
+    }
+    .bloat-graph-legend .lg-idle { color: #60a5fa; }
+    .bloat-graph-legend .lg-load { color: #fb923c; }
+    .bloat-graph-empty {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      color: var(--faint);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .bloat-graph-wrap.has-data .bloat-graph-empty { display: none; }
+    .bloat-tooltip {
+      position: fixed;
+      z-index: 10000;
+      pointer-events: none;
+      padding: 6px 9px;
+      border-radius: 8px;
+      background: rgba(10, 10, 10, 0.96);
+      border: 1px solid rgba(255,255,255,0.14);
+      box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+      font-size: 0.68rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translate(-50%, calc(-100% - 14px)) scale(0.96);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      will-change: transform, opacity;
+    }
+    .bloat-tooltip.show {
+      opacity: 1;
+      transform: translate(-50%, calc(-100% - 14px)) scale(1);
+    }
+    .bloat-tooltip .bt-phase {
+      display: block;
+      font-size: 0.52rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--dim);
+      font-weight: 600;
+      margin-bottom: 1px;
+    }
+    .bloat-tooltip.phase-load .bt-phase { color: #fb923c; }
+    .bloat-tooltip.phase-idle .bt-phase { color: #60a5fa; }
+    .bloat-tooltip .bt-val {
+      font-size: 0.78rem;
+    }
+    .bloat-tooltip .bt-unit {
+      font-size: 0.62rem;
+      color: var(--muted);
+      font-weight: 500;
+      margin-left: 2px;
+    }
+    @media (max-width: 520px) {
+      .bloat-card { grid-template-columns: 1fr; grid-template-rows: auto auto minmax(56px, 1fr); }
+      .bloat-score-wrap {
+        flex-direction: row;
+        gap: 10px;
+        min-width: 0;
+        padding: 8px 10px;
+      }
+      .bloat-score { font-size: 1.45rem; }
+      .bloat-letter { margin-top: 0; }
+      .bloat-score-label { margin-top: 0; margin-left: auto; }
+    }
+
+
+    .btn-test {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      min-height: 44px;
+      touch-action: manipulation;
+      width: 100%;
+      padding: 0 16px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.8rem;
+      letter-spacing: -0.015em;
+      line-height: 1;
+      background: #f2f2f2;
+      color: #0a0a0a;
+      border: none;
+      outline: none;
+      box-shadow: none;
+      transition:
+        transform 0.35s var(--spring),
+        background 0.3s var(--ease),
+        box-shadow 0.35s var(--ease),
+        color 0.3s var(--ease),
+        opacity 0.3s var(--ease);
+      position: relative;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-test:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: #fff;
+      box-shadow: 0 10px 28px rgba(255,255,255,0.08);
+    }
+    .btn-test:active:not(:disabled) { transform: scale(0.99); }
+    .btn-test:disabled,
+    .btn-test.running {
+      opacity: 1;
+      background: #2a2a2a;
+      color: var(--soft);
+      cursor: wait;
+      transform: none;
+      box-shadow: none;
+    }
+    .btn-test:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px rgba(200,200,200,0.45);
+    }
+
+    .spinner {
+      width: 13px; height: 13px;
+      border: 2px solid rgba(255,255,255,0.15);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+      flex-shrink: 0;
+    }
+    .btn-test.running .spinner { display: block; }
+
+    .error-line {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 48px;
+      pointer-events: none;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+      min-height: 1.2em;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+    }
+    .error-line.show { opacity: 1; transform: none; color: #b0b0b0; }
+
+    .cs2-best {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: left;
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: none;
+      line-height: 1.3;
+    }
+    .cs2-best strong { color: var(--soft); font-weight: 600; }
+    .cs2-best.tone-good strong { color: var(--green); }
+    .cs2-best.tone-fair strong { color: var(--orange); }
+    .cs2-best.tone-poor strong { color: var(--red); }
+
+    /* note: hero-live is 64px; cs2-toolbar stays own layout */
+    .cs2-toolbar {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      gap: 6px;
+      flex: 0 0 56px;
+      height: 56px;
+      min-height: 56px;
+      max-height: 56px;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+    .cs2-toolbar-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .cs2-toolbar-row.controls {
+      justify-content: flex-start;
+      flex-wrap: nowrap;
+    }
+    .cs2-toolbar-row.controls .cs2-controls-end {
+      margin-left: auto;
+    }
+    /* Segmented control with a single sliding pill — both labels always
+       centered in equal halves; active state never changes layout. */
+    .cs2-mode {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      align-items: stretch;
+      width: 148px;
+      height: 34px;
+      padding: 3px;
+      border-radius: 9px;
+      background: #101010;
+      border: 1px solid rgba(255,255,255,0.08);
+      flex-shrink: 0;
+      gap: 0;
+      box-sizing: border-box;
+    }
+    .cs2-mode-pill {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: calc((100% - 6px) / 2);
+      height: calc(100% - 6px);
+      border-radius: 7px;
+      background: #242424;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateX(0);
+    }
+    .cs2-mode[data-mode="faceit"] .cs2-mode-pill {
+      transform: translateX(100%);
+    }
+    .cs2-mode-btn {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 26px;
+      padding: 0 6px;
+      border-radius: 7px;
+      border: none;
+      background: transparent !important;
+      box-shadow: none !important;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      line-height: 1;
+      color: var(--dim);
+      text-align: center;
+      white-space: nowrap;
+      box-sizing: border-box;
+      transition: color 0.2s var(--ease);
+      /* expand hit target to ~44px without changing visual size */
+      touch-action: manipulation;
+    }
+    .cs2-mode-btn::before {
+      content: "";
+      position: absolute;
+      inset: -9px 0;
+      min-height: 44px;
+    }
+    .cs2-mode-btn:hover:not(:disabled) { color: var(--soft); }
+    .cs2-mode-btn.active {
+      color: var(--text);
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    .cs2-mode-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .cs2-mode-btn:focus-visible {
+      outline: none;
+      color: var(--text);
+    }
+
+    /* Slot keeps toolbar height stable when swapping region dropdown ↔ FACEIT tag */
+    .cs2-controls-end {
+      margin-left: auto;
+      display: grid;
+      grid-template-columns: minmax(200px, max-content);
+      grid-template-rows: 34px;
+      align-items: center;
+      justify-items: end;
+      min-width: 200px;
+      min-height: 34px;
+      flex-shrink: 0;
+    }
+    .cs2-controls-end > * {
+      grid-area: 1 / 1;
+    }
+    .cs2-region-pick {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      height: 34px;
+    }
+    .cs2-region-pick.is-hidden,
+    .cs2-faceit-tag.is-hidden {
+      visibility: hidden;
+      pointer-events: none;
+      /* stay in grid so row height never collapses */
+    }
+    .cs2-faceit-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      height: 34px;
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .cs2-region-pick > .lbl {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--dim);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    /* Custom sleek dropdown */
+    .dd {
+      position: relative;
+      min-width: 200px;
+      width: 200px;
+      max-width: min(240px, 100%);
+    }
+    .dd-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      height: 34px;
+      padding: 0 10px 0 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.04), transparent 60%),
+        #121212;
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.04),
+        0 1px 2px rgba(0,0,0,0.35);
+      transition:
+        border-color 0.25s var(--ease),
+        background 0.25s var(--ease),
+        box-shadow 0.25s var(--ease),
+        transform 0.25s var(--spring);
+    }
+    .dd-trigger:hover:not(:disabled) {
+      border-color: rgba(255,255,255,0.14);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.06), transparent 60%),
+        #161616;
+    }
+    .dd-trigger:focus-visible {
+      outline: none;
+      border-color: rgba(255,255,255,0.22);
+      box-shadow:
+        inset 0 1px 0 rgba(255,255,255,0.05),
+        0 0 0 3px rgba(255,255,255,0.06);
+    }
+    .dd.open .dd-trigger {
+      border-color: rgba(255,255,255,0.16);
+      background: #171717;
+    }
+    .dd-trigger:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .dd-value {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .dd-chevron {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      color: var(--muted);
+      transition: transform 0.3s var(--spring), color 0.25s var(--ease);
+    }
+    .dd.open .dd-chevron {
+      transform: rotate(180deg);
+      color: var(--soft);
+    }
+    .dd-menu {
+      /* fixed so panel overflow:hidden cannot clip options */
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 200;
+      min-width: 0;
+      width: auto;
+      max-width: min(280px, calc(100vw - 16px));
+      padding: 6px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(14, 14, 14, 0.97);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow:
+        0 18px 40px rgba(0,0,0,0.55),
+        0 0 0 1px rgba(0,0,0,0.4),
+        inset 0 1px 0 rgba(255,255,255,0.04);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-6px) scale(0.98);
+      transform-origin: top center;
+      transition:
+        opacity 0.2s var(--ease),
+        transform 0.25s var(--spring),
+        visibility 0.2s;
+      max-height: min(320px, calc(100dvh - 24px));
+      overflow-x: hidden;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+      scrollbar-color: #3a3a3a transparent;
+    }
+    .dd-menu::-webkit-scrollbar {
+      width: 10px;
+    }
+    .dd-menu::-webkit-scrollbar-track {
+      background: transparent;
+      margin: 8px 0;
+    }
+    .dd-menu::-webkit-scrollbar-thumb {
+      background-color: #3a3a3a;
+      border-radius: 999px;
+      /* inset so thumb/arrows don't kiss the menu edge */
+      border: 3px solid transparent;
+      background-clip: padding-box;
+    }
+    .dd-menu::-webkit-scrollbar-thumb:hover {
+      background-color: #4a4a4a;
+    }
+    .dd-menu::-webkit-scrollbar-button {
+      display: none;
+      height: 0;
+      width: 0;
+    }
+    .dd.open .dd-menu,
+    .dd-menu.dd-menu-open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+    .dd-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      text-align: left;
+      padding: 9px 10px;
+      margin: 1px 0;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--soft);
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1.25;
+      transition: background 0.18s var(--ease), color 0.18s var(--ease);
+    }
+    .dd-option + .dd-option {
+      margin-top: 3px;
+    }
+    .dd-option-label {
+      flex: 1 1 auto;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .dd-option:hover,
+    .dd-option:focus-visible {
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      outline: none;
+    }
+    .dd-option[aria-selected="true"] {
+      background: rgba(255,255,255,0.08);
+      color: var(--text);
+    }
+    .dd-option .check {
+      width: 14px;
+      height: 14px;
+      opacity: 0;
+      color: #e8e8e8;
+      flex-shrink: 0;
+      margin-left: auto;
+      transition: opacity 0.15s var(--ease);
+    }
+    .dd-option[aria-selected="true"] .check { opacity: 1; }
+
+
+    .cs2-table-wrap {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--elevated);
+      scrollbar-width: thin;
+      scrollbar-color: #333 transparent;
+    }
+    .cs2-table-wrap::-webkit-scrollbar { width: 8px; }
+    .cs2-table-wrap::-webkit-scrollbar-thumb {
+      background: #333; border-radius: 999px;
+      border: 2px solid transparent; background-clip: content-box;
+    }
+
+    table.cs2 {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.74rem;
+      font-variant-numeric: tabular-nums;
+    }
+    table.cs2 th {
+      position: sticky; top: 0; z-index: 1;
+      background: #121212;
+      color: var(--dim);
+      font-weight: 600;
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    table.cs2 th:not(:first-child),
+    table.cs2 td:not(:first-child) { text-align: right; }
+    table.cs2 td {
+      padding: 7px 10px;
+      border-bottom: 1px solid #171717;
+      color: var(--soft);
+      transition: background 0.3s var(--ease), color 0.3s var(--ease);
+    }
+    table.cs2 tr:last-child td { border-bottom: none; }
+    table.cs2 tbody tr:hover td { background: rgba(255,255,255,0.015); }
+    table.cs2 tr.best td { background: rgba(255,255,255,0.025); }
+    table.cs2 tr.best td:first-child { box-shadow: inset 2px 0 0 var(--green); }
+    table.cs2 tr.testing td { color: var(--muted); }
+    table.cs2 tr.pending td { color: var(--faint); }
+    table.cs2 .region-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    table.cs2 .flag {
+      width: 18px;
+      height: 13px;
+      border-radius: 2px;
+      object-fit: cover;
+      flex-shrink: 0;
+      align-self: center;
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,0.08),
+        0 1px 2px rgba(0,0,0,0.35);
+      background: #1a1a1a;
+    }
+    table.cs2 .flag-fallback {
+      width: 18px;
+      height: 13px;
+      border-radius: 2px;
+      flex-shrink: 0;
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.55rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--dim);
+      background: #1a1a1a;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.06);
+    }
+    table.cs2 .region-text { min-width: 0; }
+    table.cs2 .region { font-weight: 500; display: block; color: inherit; line-height: 1.25; }
+    table.cs2 .code {
+      display: block;
+      font-size: 0.64rem;
+      color: var(--dim);
+      font-weight: 500;
+      margin-top: 2px;
+    }
+    table.cs2 .code.ip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.6rem;
+      color: var(--faint);
+      letter-spacing: 0.01em;
+    }
+    .tone-good { color: var(--green) !important; }
+    .tone-fair { color: var(--orange) !important; }
+    .tone-poor { color: var(--red) !important; }
+
+    .cs2-note {
+      font-size: 0.62rem;
+      color: var(--faint);
+      line-height: 1.3;
+      padding: 0 2px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    
+      min-height: 2.6em;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--faint);
+      font-size: 0.64rem;
+      line-height: 1.2;
+      padding: 0;
+      flex-shrink: 0;
+      opacity: 0;
+      animation: rise 0.7s var(--spring) 0.22s forwards;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    footer .sep { margin: 0 6px; opacity: 0.4; }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: none; }
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes rowIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    table.cs2 tbody tr {
+      transition: background 0.35s var(--ease), color 0.3s var(--ease);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .pill.live .dot {
+        animation: none !important;
+      }
+    }
+
+    /* Solid menu on coarse pointers / reduce transparency cost */
+    @media (hover: none), (pointer: coarse) {
+      .dd-menu {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        background: #141414 !important;
+      }
+    }
+
+    @media (max-width: 960px) {
+      html, body { overflow: hidden; }
+      body { padding: 10px 12px 8px; }
+      .shell { overflow: hidden; }
+      .layout {
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      header { gap: 8px; }
+      .panel-desc { display: none; }
+      .cs2-note, footer { display: none; }
+    }
+    @media (max-width: 720px) {
+      .layout { grid-template-columns: 1fr; overflow-y: auto; }
+      .panel { height: auto; min-height: min(70dvh, 640px); }
+      .cs2-table-wrap { min-height: 180px; max-height: 40dvh; }
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .stat-strip { grid-template-columns: 1fr 1fr; }
+      .metric-value { font-size: 0.98rem; }
+      body { padding: 8px 10px; }
+      .metric-value { font-size: 1.05rem; }
+      footer, .cs2-note { display: block; white-space: normal; }
+    }
+    @media (max-height: 780px) {
+      .panel-desc { display: none; }
+      .cs2-note { display: none; }
+      .brand-sub { display: none; }
+      .phase-steps { display: none; }
+      .stat-item { padding: 6px 8px; }
+      .live-value { font-size: 1.7rem; }
+      table.cs2 .code.ip { display: none; }
+    }
+    @media (max-height: 680px) {
+      header { display: none; }
+      footer { display: none; }
+      .hero-live { display: none; }
+      body { padding: 8px; }
+      .shell { gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <a class="brand" href="/" aria-label="spdtst home">
+        <span class="brand-mark" aria-hidden="true">
+          <img src="/favicon.svg" width="28" height="28" alt="" />
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">spdtst</span>
+          <span class="brand-sub">Speed · CS2</span>
+        </span>
+      </a>
+      <div class="header-meta">
+        <div class="pill" id="edge-pill" title="Cloudflare anycast edge">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="label">Edge</span>
+          <span class="value" id="meta-edge">…</span>
+        </div>
+        <div class="pill" id="ip-pill">
+          <span class="label">IP</span>
+          <span class="value" id="meta-ip">••••••••</span>
+          <button type="button" class="btn-link hidden" id="btn-toggle-ip" aria-pressed="false">Show</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- SPEED -->
+      <section class="panel" aria-labelledby="speed-title">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title" id="speed-title">Internet speed</div>
+            <p class="panel-desc">Cloudflare edge · throughput, latency, loss</p>
+          </div>
+          <div class="panel-status" id="speed-status">Ready</div>
+        </div>
+
+        <div class="speed-body">
+          <div class="hero-live" id="hero-live">
+            <div class="phase-label" id="phase-label">Idle</div>
+            <div class="live-single" id="live-single">
+              <div class="live-value" id="live-value">—</div>
+              <span class="live-unit" id="live-unit">ready</span>
+            </div>
+            <div class="live-dual" id="live-dual" aria-hidden="true">
+              <div class="live-col">
+                <div class="live-value" id="live-down">—</div>
+                <span class="live-unit">Mbps down</span>
+              </div>
+              <div class="live-divider" aria-hidden="true"></div>
+              <div class="live-col">
+                <div class="live-value" id="live-up">—</div>
+                <span class="live-unit">Mbps up</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="meter" aria-hidden="true">
+            <div class="meter-labels">
+              <span id="meter-min">0</span>
+              <span id="meter-mid">—</span>
+              <span id="meter-max">—</span>
+            </div>
+            <div class="meter-track">
+              <div class="meter-fill" id="meter-fill"></div>
+            </div>
+            <div class="meter-meta">
+              <span id="meter-caption">Waiting</span>
+              <span id="meter-peak">peak —</span>
+            </div>
+          </div>
+
+          <div class="phase-steps" aria-hidden="true">
+            <span class="phase-chip" data-phase="latency">Latency</span>
+            <span class="phase-chip" data-phase="loss">Loss</span>
+            <span class="phase-chip" data-phase="download">Download</span>
+            <span class="phase-chip" data-phase="upload">Upload</span>
+          </div>
+
+          <div class="metrics">
+            <article class="metric" id="m-download">
+              <div class="metric-head">
+                <div class="metric-label">Download</div>
+                <div class="metric-status" id="s-download"><span class="sdot"></span><span class="label">—</span></div>
+              </div>
+              <div class="metric-value-row">
+                <span class="metric-value dim" id="r-download" data-num="download">—</span>
+                <span class="metric-unit">Mbps</span>
+              </div>
+              <div class="bar" id="b-download"><i></i></div>
+            </article>
+            <article class="metric" id="m-loaded">
+              <div class="metric-head">
+                <div class="metric-label">Loaded lat.</div>
+                <div class="metric-status" id="s-loaded"><span class="sdot"></span><span class="label">—</span></div>
+              </div>
+              <div class="metric-value-row">
+                <span class="metric-value dim" id="r-loaded" data-num="loaded">—</span>
+                <span class="metric-unit">ms</span>
+              </div>
+              <div class="bar" id="b-loaded"><i></i></div>
+            </article>
+            <article class="metric" id="m-latency">
+              <div class="metric-head">
+                <div class="metric-label">Latency</div>
+                <div class="metric-status" id="s-latency"><span class="sdot"></span><span class="label">—</span></div>
+              </div>
+              <div class="metric-value-row">
+                <span class="metric-value dim" id="r-latency" data-num="latency">—</span>
+                <span class="metric-unit">ms</span>
+              </div>
+              <div class="bar" id="b-latency"><i></i></div>
+            </article>
+            <article class="metric" id="m-jitter">
+              <div class="metric-head">
+                <div class="metric-label">Jitter</div>
+                <div class="metric-status" id="s-jitter"><span class="sdot"></span><span class="label">—</span></div>
+              </div>
+              <div class="metric-value-row">
+                <span class="metric-value dim" id="r-jitter" data-num="jitter">—</span>
+                <span class="metric-unit">ms</span>
+              </div>
+              <div class="bar" id="b-jitter"><i></i></div>
+            </article>
+            <article class="metric" id="m-loss">
+              <div class="metric-head">
+                <div class="metric-label">Packet loss</div>
+                <div class="metric-status" id="s-loss"><span class="sdot"></span><span class="label">—</span></div>
+              </div>
+              <div class="metric-value-row">
+                <span class="metric-value dim" id="r-loss" data-num="loss">—</span>
+                <span class="metric-unit">%</span>
+              </div>
+              <div class="bar" id="b-loss"><i></i></div>
+            </article>
+            <article class="metric" id="m-minlat">
+              <div class="metric-head">
+                <div class="metric-label">Min latency</div>
+                <div class="metric-status" id="s-minlat"><span class="sdot"></span><span class="label">—</span></div>
+              </div>
+              <div class="metric-value-row">
+                <span class="metric-value dim" id="r-minlat" data-num="minlat">—</span>
+                <span class="metric-unit">ms</span>
+              </div>
+              <div class="bar" id="b-minlat"><i></i></div>
+            </article>
+          </div>
+
+          <div class="stats-block">
+            <div class="stat-strip" aria-label="Additional stats">
+              <div class="stat-item">
+                <div class="k">Loaded lat.</div>
+                <div class="v dim" id="st-loaded">—</div>
+              </div>
+              <div class="stat-item">
+                <div class="k">Max latency</div>
+                <div class="v dim" id="st-maxlat">—</div>
+              </div>
+              <div class="stat-item">
+                <div class="k">Peak down</div>
+                <div class="v dim" id="st-peakdl">—</div>
+              </div>
+              <div class="stat-item">
+                <div class="k">Peak up</div>
+                <div class="v dim" id="st-peakul">—</div>
+              </div>
+            </div>
+
+            <div class="bloat-card" id="bloat-card" aria-label="Bufferbloat score">
+              <div class="bloat-score-wrap">
+                <div class="bloat-score" id="bloat-score">—</div>
+                <div class="bloat-letter" id="bloat-letter">—</div>
+                <div class="bloat-score-label">/ 100</div>
+              </div>
+              <div class="bloat-main">
+                <div class="bloat-top">
+                  <span class="bloat-title">Bufferbloat</span>
+                  <span class="bloat-delta" id="bloat-delta">—</span>
+                </div>
+                <div class="bloat-flow">
+                  <div class="bloat-chip">
+                    <span class="bk">Idle</span>
+                    <span class="bv" id="bloat-idle">—</span>
+                  </div>
+                  <span class="bloat-arrow" aria-hidden="true">→</span>
+                  <div class="bloat-chip">
+                    <span class="bk">Under load</span>
+                    <span class="bv" id="bloat-loaded">—</span>
+                  </div>
+                </div>
+                <div class="bloat-bar" aria-hidden="true"><i id="bloat-bar-fill"></i></div>
+                <p class="bloat-note" id="bloat-note">Latency rise while downloading — lower delta & higher score is better.</p>
+              </div>
+              <div class="bloat-graph-col">
+                <div class="bloat-graph-wrap" id="bloat-graph-wrap">
+                  <div class="bloat-graph-clip">
+                    <canvas id="bloat-graph" aria-label="Live latency graph"></canvas>
+                  </div>
+                  <div class="bloat-graph-empty" id="bloat-graph-empty">Latency graph appears during test</div>
+                </div>
+                <div class="bloat-graph-legend" aria-hidden="true">
+                  <span class="lg-idle">Idle</span>
+                  <span class="lg-load">Under load</span>
+                </div>
+              </div>
+              <!-- tooltip portaled to body in JS so it never clips -->
+              <div class="bloat-tooltip" id="bloat-tooltip" hidden>
+                <span class="bt-phase" id="bloat-tip-phase">Idle</span>
+                <span class="bt-val" id="bloat-tip-val">—</span><span class="bt-unit">ms</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <p class="error-line" id="error-line" role="alert"></p>
+            <button type="button" class="btn-test" id="btn-speed">
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="btn-label" id="btn-speed-label">Speed Test</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CS2 -->
+      <section class="panel" aria-labelledby="cs2-title">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title" id="cs2-title">CS2 regions</div>
+            <p class="panel-desc">Valve SDR by region · ping · jitter · loss</p>
+          </div>
+          <div class="panel-status" id="cs2-status">Idle</div>
+        </div>
+
+        <div class="cs2-body">
+          <div class="cs2-toolbar">
+            <div class="cs2-toolbar-row controls">
+            <div class="cs2-mode" id="cs2-mode" role="group" aria-label="Server source" data-mode="valve">
+              <span class="cs2-mode-pill" aria-hidden="true"></span>
+              <button type="button" class="cs2-mode-btn active" id="mode-valve" data-mode="valve">Valve</button>
+              <button type="button" class="cs2-mode-btn" id="mode-faceit" data-mode="faceit">FACEIT</button>
+            </div>
+            <div class="cs2-controls-end">
+            <div class="cs2-region-pick" id="cs2-region-pick">
+              <span class="lbl" id="cs2-region-label">Region</span>
+              <div class="dd" id="cs2-dd">
+                <button type="button" class="dd-trigger" id="cs2-region" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="cs2-region-label cs2-region-value">
+                  <span class="dd-value" id="cs2-region-value">Europe</span>
+                  <svg class="dd-chevron" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <div class="dd-menu" id="cs2-dd-menu" role="listbox" aria-labelledby="cs2-region-label" hidden>
+                  <button type="button" class="dd-option" role="option" data-value="Europe" aria-selected="true">
+                    <span class="dd-option-label">Europe</span>
+                    <svg class="check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button type="button" class="dd-option" role="option" data-value="North America" aria-selected="false">
+                    <span class="dd-option-label">North America</span>
+                    <svg class="check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button type="button" class="dd-option" role="option" data-value="South America" aria-selected="false">
+                    <span class="dd-option-label">South America</span>
+                    <svg class="check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button type="button" class="dd-option" role="option" data-value="Asia Pacific" aria-selected="false">
+                    <span class="dd-option-label">Asia Pacific</span>
+                    <svg class="check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button type="button" class="dd-option" role="option" data-value="Oceania" aria-selected="false">
+                    <span class="dd-option-label">Oceania</span>
+                    <svg class="check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button type="button" class="dd-option" role="option" data-value="Middle East" aria-selected="false">
+                    <span class="dd-option-label">Middle East</span>
+                    <svg class="check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button type="button" class="dd-option" role="option" data-value="Africa" aria-selected="false">
+                    <span class="dd-option-label">Africa</span>
+                    <svg class="check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <button type="button" class="dd-option" role="option" data-value="All" aria-selected="false">
+                    <span class="dd-option-label">All regions</span>
+                    <svg class="check" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <span class="cs2-faceit-tag is-hidden" id="cs2-faceit-tag">EU · S3 probes</span>
+            </div>
+            </div>
+            <div class="cs2-toolbar-row status">
+            <div class="cs2-best" id="cs2-best">Run the CS2 test to rank regions</div>
+            </div>
+          </div>
+
+          <div class="cs2-progress" aria-hidden="true">
+            <div class="cs2-progress-meta">
+              <span class="label" id="cs2-prog-label">Ready</span>
+              <span class="pct" id="cs2-prog-pct">0%</span>
+            </div>
+            <div class="cs2-track">
+              <div class="cs2-fill" id="cs2-fill"></div>
+            </div>
+          </div>
+
+          <div class="cs2-table-wrap">
+            <table class="cs2" aria-label="CS2 region latency">
+              <thead>
+                <tr>
+                  <th>Region</th>
+                  <th>Ping</th>
+                  <th>Jitter</th>
+                  <th>Loss</th>
+                </tr>
+              </thead>
+              <tbody id="cs2-tbody"></tbody>
+            </table>
+          </div>
+          <p class="cs2-note" id="cs2-note">
+            Valve SDR relay list (same source as CS2 Region Picker). Browser measures HTTPS path quality near each POP — not raw UDP/ICMP to the IP.
+          </p>
+
+          <div class="panel-actions">
+            <button type="button" class="btn-test" id="btn-cs2">
+              <span class="spinner" aria-hidden="true"></span>
+              <span class="btn-label" id="btn-cs2-label">CS2 Test</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer>
+      Client-side only<span class="sep">·</span>No tracking<span class="sep">·</span>Cloudflare anycast picks nearest edge
+    </footer>
+  </div>
+
+  <script type="module">
+    const $ = (id) => document.getElementById(id);
+    const DOWN = 'https://speed.cloudflare.com/__down';
+    const UP = 'https://speed.cloudflare.com/__up';
+
+    const COLO_NAMES = {
+      IAD: 'Ashburn, VA', EWR: 'Newark, NJ', LAX: 'Los Angeles', SJC: 'San Jose',
+      SEA: 'Seattle', DEN: 'Denver', DFW: 'Dallas', ORD: 'Chicago', ATL: 'Atlanta',
+      MIA: 'Miami', LHR: 'London', CDG: 'Paris', AMS: 'Amsterdam', FRA: 'Frankfurt',
+      NRT: 'Tokyo', SIN: 'Singapore', SYD: 'Sydney', HKG: 'Hong Kong', BOM: 'Mumbai',
+      GRU: 'São Paulo', YYZ: 'Toronto', DXB: 'Dubai', ICN: 'Seoul',
+    };
+
+    // Valve SDR pops (from Steam GetSDRConfig appid=730 — same source as
+    // github.com/oqyh/cs2-Region-Picker). Loaded from /cs2-sdr.json at runtime.
+    let CS2_REGIONS = [];
+    let cs2DataMeta = null;
+    let cs2Mode = 'valve'; // valve | faceit
+    let FACEIT_REGIONS = [];
+    let faceitLoaded = false;
+
+    // ---------- smooth value (exponential, frame-rate independent) ----------
+    class Smooth {
+      constructor(rate = 5) {
+        this.cur = 0;
+        this.tgt = null;
+        this.rate = rate; // higher = snappier; ~4–6 is buttery
+        this._rateOverride = null;
+        this.active = false;
+        this._settled = true;
+      }
+      get effectiveRate() {
+        return this._rateOverride != null ? this._rateOverride : this.rate;
+      }
+      set(v, { hard = false, rate = null } = {}) {
+        if (v == null || !Number.isFinite(v)) {
+          this.tgt = null;
+          this.active = false;
+          this._rateOverride = null;
+          this._settled = true;
+          return;
+        }
+        // Instant snap when user prefers reduced motion
+        if (typeof prefersReducedMotion === 'function' && prefersReducedMotion()) hard = true;
+        if (hard) {
+          this.cur = v;
+          this._settled = true;
+        } else {
+          // Keep current cur so we animate from wherever we are (even after idle settle)
+          this._settled = false;
+        }
+        this.tgt = v;
+        this.active = true;
+        this._rateOverride = rate;
+      }
+      clear() {
+        this.tgt = null;
+        this.cur = 0;
+        this.active = false;
+        this._rateOverride = null;
+        this._settled = true;
+      }
+      step(dt) {
+        if (!this.active || this.tgt == null) return null;
+        if (this._settled) {
+          // One more write of the resting value, then go quiet
+          this.active = false;
+          return this.cur;
+        }
+        const rate = this.effectiveRate;
+        // 1 - e^(-rate*dt) → smooth asymptotic approach, no overshoot
+        const a = 1 - Math.exp(-rate * dt);
+        this.cur += (this.tgt - this.cur) * a;
+        const d = Math.abs(this.tgt - this.cur);
+        // Settle cleanly near target — wider epsilon at 0 so drain doesn't crawl forever
+        const eps = this.tgt === 0 ? 1.25 : (this.tgt >= 100 ? 0.35 : 0.08);
+        if (d < eps) {
+          this.cur = this.tgt;
+          this._rateOverride = null;
+          this._settled = true;
+        }
+        return this.cur;
+      }
+      get busy() {
+        return this.active && this.tgt != null && !this._settled;
+      }
+    }
+
+    const smooth = {
+      meter: new Smooth(4.5),
+      overall: new Smooth(3.8),
+      live: new Smooth(5.5),
+      nums: {
+        download: new Smooth(4.2),
+        upload: new Smooth(4.2),
+        loaded: new Smooth(6),
+        latency: new Smooth(6),
+        jitter: new Smooth(6),
+        loss: new Smooth(5),
+        minlat: new Smooth(6),
+        liveDown: new Smooth(4.2),
+        liveUp: new Smooth(4.2),
+      },
+      bars: {
+        download: new Smooth(3.5),
+        loaded: new Smooth(3.5),
+        latency: new Smooth(3.5),
+        jitter: new Smooth(3.5),
+        loss: new Smooth(3.5),
+        minlat: new Smooth(3.5),
+      },
+      cs2: new Smooth(4.2),
+      bloatBar: new Smooth(1.85), // slow, progress-bar feel
+    };
+
+    let liveMode = 'dash'; // dash | ms | mbps | pct
+    let lastTs = 0;
+    let rafId = 0;
+
+    const prefersReducedMotion = () =>
+      typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function anySmoothBusy() {
+      if (smooth.meter.busy || smooth.overall.busy || smooth.live.busy || smooth.cs2.busy || smooth.bloatBar.busy) return true;
+      for (const s of Object.values(smooth.nums)) if (s.busy) return true;
+      for (const s of Object.values(smooth.bars)) if (s.busy) return true;
+      return false;
+    }
+
+    function startLoop() {
+      if (rafId) return;
+      lastTs = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+
+        const m = smooth.meter.step(dt);
+        if (m != null) {
+          $('meter-fill').style.width = `${clamp01(m / 100) * 100}%`;
+        }
+        const o = smooth.overall.step(dt);
+        if (o != null) {
+          const ob = $('overall-bar');
+          if (ob) ob.style.width = `${clamp01(o / 100) * 100}%`;
+        }
+        const c2 = smooth.cs2.step(dt);
+        if (c2 != null) {
+          const el = $('cs2-fill');
+          const w = clamp01(c2 / 100) * 100;
+          if (el) el.style.width = `${w}%`;
+          const pctEl = $('cs2-prog-pct');
+          if (pctEl) pctEl.textContent = `${Math.round(w)}%`;
+        }
+        const bb = smooth.bloatBar.step(dt);
+        if (bb != null) {
+          const el = $('bloat-bar-fill');
+          if (el) {
+            el.style.width = '100%';
+            el.style.transform = `scaleX(${clamp01(bb / 100)})`;
+            el.dataset.pct = String(Math.round(bb));
+          }
+        }
+
+        if (liveMode === 'dual') {
+          const d = smooth.nums.liveDown.step(dt);
+          const u = smooth.nums.liveUp.step(dt);
+          if (d != null && $('live-down')) {
+            $('live-down').textContent = formatSpeed(d);
+            $('live-down').classList.remove('dim');
+          }
+          if (u != null && $('live-up')) {
+            $('live-up').textContent = formatSpeed(u);
+            $('live-up').classList.remove('dim');
+          }
+        } else if (liveMode !== 'dash') {
+          const lv = smooth.live.step(dt);
+          if (lv != null) {
+            if (liveMode === 'mbps') $('live-value').textContent = formatSpeed(lv);
+            else if (liveMode === 'pct') $('live-value').textContent = String(Math.round(lv));
+            else $('live-value').textContent = formatMs(lv);
+          }
+        }
+
+        for (const [key, s] of Object.entries(smooth.nums)) {
+          if (key === 'liveDown' || key === 'liveUp' || key === 'upload') {
+            s.step(dt); // advanced above / dual-only
+            continue;
+          }
+          const v = s.step(dt);
+          const el = document.querySelector(`[data-num="${key}"]`);
+          if (!el) continue;
+          if (v == null) continue;
+          el.classList.remove('dim');
+          if (key === 'download') el.textContent = formatSpeed(v);
+          else if (key === 'loss') el.textContent = formatLoss(v);
+          else el.textContent = formatMs(v);
+        }
+
+        for (const [key, s] of Object.entries(smooth.bars)) {
+          const v = s.step(dt);
+          const bar = $(`b-${key}`)?.querySelector('i');
+          if (bar && v != null) {
+            const pct = clamp01(v / 100) * 100;
+            bar.style.width = `${pct}%`;
+            bar.style.background = barColorAt(pct);
+          }
+        }
+
+        if (anySmoothBusy()) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          rafId = 0; // idle — no permanent rAF
+        }
+      };
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+
+    /** Score-bar color: red (low) → orange (mid) → green (high) */
+    function barColorAt(pct) {
+      const t = clamp01((Number(pct) || 0) / 100);
+      // piecewise blend
+      const hexToRgb = (h) => {
+        const n = h.replace('#', '');
+        return [
+          parseInt(n.slice(0, 2), 16),
+          parseInt(n.slice(2, 4), 16),
+          parseInt(n.slice(4, 6), 16),
+        ];
+      };
+      const mix = (a, b, u) => {
+        const A = hexToRgb(a);
+        const B = hexToRgb(b);
+        const r = Math.round(A[0] + (B[0] - A[0]) * u);
+        const g = Math.round(A[1] + (B[1] - A[1]) * u);
+        const bl = Math.round(A[2] + (B[2] - A[2]) * u);
+        return `rgb(${r},${g},${bl})`;
+      };
+      const red = '#ef4444';
+      const orange = '#f59e0b';
+      const green = '#22c55e';
+      if (t <= 0.02) return red;
+      if (t < 0.45) return mix(red, orange, t / 0.45);
+      if (t < 0.78) return mix(orange, green, (t - 0.45) / 0.33);
+      return mix(green, '#4ade80', Math.min(1, (t - 0.78) / 0.22)); // slight brighten at top
+    }
+
+    function setMeterT(p, { hard = false, rate = null, drain = false } = {}) {
+      const v = Math.max(0, Math.min(100, p));
+      let r = rate;
+      if (r == null && drain) r = 6.2;
+      if (r == null && v >= 100) r = 6.5;
+      smooth.meter.set(v, { hard, rate: r });
+      if (hard) {
+        const el = $('meter-fill');
+        if (el) el.style.width = `${v}%`;
+      }
+      startLoop();
+    }
+
+    function waitMeterNear(target, timeoutMs = 900) {
+      const t0 = performance.now();
+      return new Promise((resolve) => {
+        const tick = () => {
+          const cur = smooth.meter.cur;
+          if (Math.abs(cur - target) < 0.4 || performance.now() - t0 > timeoutMs) {
+            if (Math.abs(cur - target) < 2) {
+              smooth.meter.cur = target;
+              smooth.meter.tgt = target;
+              const el = $('meter-fill');
+              if (el) el.style.width = `${target}%`;
+            }
+            resolve();
+            return;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    async function fadeMeterOut(caption = 'Complete') {
+      const el = $('meter-fill');
+      if (!el) {
+        setMeterT(0, { hard: true });
+        return;
+      }
+      if (caption != null && $('meter-caption')) {
+        $('meter-caption').textContent = caption;
+      }
+      const w = parseFloat(el.style.width) || smooth.meter.cur || 0;
+      if (w < 1 && getComputedStyle(el).opacity === '0') {
+        setMeterT(0, { hard: true });
+        el.style.width = '0%';
+        el.style.opacity = '0';
+        el.classList.remove('fade-out', 'running');
+        return;
+      }
+      el.classList.remove('running');
+      el.classList.add('fade-out');
+      // Drain bar width to 0 in sync with opacity fade (same as CS2)
+      setMeterT(0, { drain: true, rate: 6.2 });
+      await waitMeterNear(0, 700);
+      setMeterT(0, { hard: true });
+      el.style.width = '0%';
+      el.classList.remove('fade-out', 'running');
+      el.style.opacity = '0';
+    }
+
+    function showMeterBar() {
+      const el = $('meter-fill');
+      if (!el) return;
+      el.classList.remove('fade-out');
+      el.style.opacity = '';
+    }
+    function setOverallT(p) {
+      const v = Math.max(0, Math.min(100, p));
+      smooth.overall.set(v);
+      // Bufferbloat bar crawls with the full speed test (never jumps to full early)
+      if (bloatBarMode === 'progress') {
+        // Map 0–100 overall → 0–94 bar so it only "completes" with the final score
+        setBloatBar(v * 0.94, { rate: 1.55 });
+      }
+      startLoop();
+    }
+
+    function setLiveNumber(value, mode, { hard = false } = {}) {
+      // leave dual layout if going back to single-stream phases
+      if (mode !== 'dual') exitLiveDual();
+      if (value == null || value === '—' || !Number.isFinite(Number(value))) {
+        liveMode = 'dash';
+        smooth.live.clear();
+        if ($('live-value')) $('live-value').textContent = '—';
+        return;
+      }
+      if (liveMode !== mode) hard = true;
+      liveMode = mode;
+      smooth.live.set(Number(value), { hard });
+      startLoop();
+    }
+
+    function exitLiveDual() {
+      const dual = $('live-dual');
+      const single = $('live-single');
+      if (dual) {
+        dual.classList.remove('is-on');
+        dual.setAttribute('aria-hidden', 'true');
+      }
+      if (single) single.classList.remove('is-hidden');
+      smooth.nums.liveDown?.clear();
+      smooth.nums.liveUp?.clear();
+    }
+
+    function enterLiveDual(downMbps, upMbps, { hard = false } = {}) {
+      const dual = $('live-dual');
+      const single = $('live-single');
+      if (single) single.classList.add('is-hidden');
+      if (dual) {
+        dual.classList.add('is-on');
+        dual.setAttribute('aria-hidden', 'false');
+      }
+      liveMode = 'dual';
+      smooth.live.clear();
+      if (Number.isFinite(downMbps)) smooth.nums.liveDown.set(downMbps, { hard });
+      else { smooth.nums.liveDown.clear(); if ($('live-down')) $('live-down').textContent = '—'; }
+      if (Number.isFinite(upMbps)) smooth.nums.liveUp.set(upMbps, { hard });
+      else { smooth.nums.liveUp.clear(); if ($('live-up')) $('live-up').textContent = '—'; }
+      startLoop();
+    }
+
+    function setMetricNum(key, value, { hard = false } = {}) {
+      const s = smooth.nums[key];
+      if (!s) return;
+      if (value == null || !Number.isFinite(value)) {
+        s.clear();
+        const el = document.querySelector(`[data-num="${key}"]`);
+        if (el) { el.textContent = '—'; el.classList.add('dim'); }
+        return;
+      }
+      s.set(value, { hard });
+      startLoop();
+    }
+
+    function setBar(key, pct, { hard = false, rate = null } = {}) {
+      const p = Math.max(0, Math.min(100, pct));
+      const opts = {};
+      if (hard) opts.hard = true;
+      if (rate != null) opts.rate = rate;
+      smooth.bars[key]?.set(p, opts);
+      const bar = $(`b-${key}`)?.querySelector('i');
+      if (bar) {
+        if (p > 0) {
+          bar.classList.remove('fade-out');
+          bar.style.opacity = '';
+        }
+        if (hard && p <= 0) {
+          bar.style.width = '0%';
+          bar.style.background = barColorAt(0);
+        } else if (p <= 0 && !rate) {
+          bar.style.background = barColorAt(0);
+        }
+      }
+      startLoop();
+    }
+
+    const METRIC_BAR_KEYS = ['download', 'loaded', 'latency', 'jitter', 'loss', 'minlat'];
+
+    /** Fade + drain metric score bars (same feel as main meter / CS2 bar). */
+    async function fadeMetricBarsOut() {
+      let any = false;
+      for (const key of METRIC_BAR_KEYS) {
+        const bar = $(`b-${key}`)?.querySelector('i');
+        const cur = smooth.bars[key]?.cur ?? parseFloat(bar?.style.width) ?? 0;
+        if (cur > 0.5 || (bar && parseFloat(bar.style.width) > 0.5)) any = true;
+        if (bar) bar.classList.add('fade-out');
+        setBar(key, 0, { rate: 6.2 });
+      }
+      // Bufferbloat score bar too
+      const bf = $('bloat-bar-fill');
+      const bCur = smooth.bloatBar?.cur ?? 0;
+      if (bf && bCur > 0.5) {
+        any = true;
+        bf.classList.add('fade-out');
+        bloatBarMode = 'progress';
+        setBloatBar(0, { rate: 6.2 });
+      }
+
+      // Soften metric values / status while bars drain
+      METRIC_BAR_KEYS.forEach((id) => {
+        const card = $(`m-${id}`);
+        if (card) card.classList.remove('tone-good', 'tone-fair', 'tone-poor');
+        const val = document.querySelector(`[data-num="${id}"]`);
+        if (val) val.classList.add('dim');
+      });
+
+      if (any) await sleep(560);
+      else await sleep(40);
+
+      for (const key of METRIC_BAR_KEYS) {
+        setBar(key, 0, { hard: true });
+        const bar = $(`b-${key}`)?.querySelector('i');
+        if (bar) {
+          bar.style.width = '0%';
+          bar.classList.remove('fade-out');
+          bar.style.opacity = '';
+          bar.style.background = barColorAt(0);
+        }
+      }
+      if (bf) {
+        bf.classList.remove('fade-out');
+        bf.style.opacity = '';
+        setBloatBar(0, { hard: true });
+      }
+    }
+
+    let cs2ProgLabelHold = null;
+
+    function setCs2Progress(pct, label, { hard = false, drain = false, rate: rateOpt = null } = {}) {
+      const p = Math.max(0, Math.min(100, pct));
+      // Drain (100→0) softer; finish (→100) snappier so we actually reach full
+      let rate = rateOpt;
+      if (rate == null) {
+        if (drain) rate = 3.2;
+        else if (p >= 100) rate = 6.5;
+        else rate = null; // default Smooth rate
+      }
+      smooth.cs2.set(p, { hard, rate });
+      if (hard) {
+        const el = $('cs2-fill');
+        if (el) el.style.width = `${p}%`;
+        $('cs2-prog-pct').textContent = `${Math.round(p)}%`;
+      }
+      startLoop();
+      if (label != null) {
+        cs2ProgLabelHold = label;
+        $('cs2-prog-label').textContent = label;
+      }
+    }
+
+    /** Wait until the CS2 bar has eased close to a target (or timeout). */
+    function waitCs2BarNear(target, timeoutMs = 900) {
+      const t0 = performance.now();
+      return new Promise((resolve) => {
+        const tick = () => {
+          const cur = smooth.cs2.cur;
+          if (Math.abs(cur - target) < 0.4 || performance.now() - t0 > timeoutMs) {
+            // snap cleanly to exact end state
+            if (Math.abs(cur - target) < 2) {
+              smooth.cs2.cur = target;
+              smooth.cs2.tgt = target;
+              const el = $('cs2-fill');
+              if (el) el.style.width = `${target}%`;
+              const pctEl = $('cs2-prog-pct');
+              if (pctEl) pctEl.textContent = `${Math.round(target)}%`;
+            }
+            resolve();
+            return;
+          }
+          requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+      });
+    }
+
+    /** Fade the bar out, then reset width to 0 (no width-shrink jank). */
+    async function fadeCs2BarOut(label = 'Ready') {
+      const el = $('cs2-fill');
+      if (!el) {
+        setCs2Progress(0, label, { hard: true });
+        return;
+      }
+      const w = parseFloat(el.style.width) || smooth.cs2.cur || 0;
+      if (label != null && $('cs2-prog-label')) {
+        $('cs2-prog-label').textContent = label;
+      }
+      // Already gone — keep hidden for next run
+      if (w < 1 && !el.classList.contains('running') && getComputedStyle(el).opacity === '0') {
+        setCs2Progress(0, label, { hard: true });
+        el.style.width = '0%';
+        el.style.opacity = '0';
+        el.classList.remove('fade-out', 'running');
+        return;
+      }
+      el.classList.remove('running');
+      el.classList.add('fade-out');
+      // Drain width + % number to 0 in sync with the opacity fade (~0.55s)
+      setCs2Progress(0, label, { drain: true, rate: 6.2 });
+      await waitCs2BarNear(0, 700);
+      // Finalize clean zero
+      setCs2Progress(0, label, { hard: true });
+      el.style.width = '0%';
+      const pctEl = $('cs2-prog-pct');
+      if (pctEl) pctEl.textContent = '0%';
+      el.classList.remove('fade-out', 'running');
+      // Stay fully hidden until showCs2Bar() — avoids a flash at 0% width
+      el.style.opacity = '0';
+      el.style.boxShadow = 'none';
+    }
+
+    function showCs2Bar() {
+      const el = $('cs2-fill');
+      if (!el) return;
+      el.classList.remove('fade-out');
+      el.style.opacity = '';
+      el.style.boxShadow = '';
+    }
+
+    // ---------- utils ----------
+    function formatSpeed(n) {
+      n = Number(n);
+      if (!Number.isFinite(n) || n < 0) return '—';
+      if (n >= 100) return n.toFixed(0);
+      if (n >= 10) return n.toFixed(1);
+      return n.toFixed(2);
+    }
+    function formatMs(n) {
+      n = Number(n);
+      if (!Number.isFinite(n) || n < 0) return '—';
+      if (n < 5) return n.toFixed(1); // sub-5 only for local CF latency tests
+      if (n < 10) return n.toFixed(1);
+      return String(Math.round(n));
+    }
+    function formatLoss(n) {
+      n = Number(n);
+      if (!Number.isFinite(n) || n < 0) return '—';
+      if (n === 0) return '0';
+      if (n < 1) return n.toFixed(1);
+      return n.toFixed(n < 10 ? 1 : 0);
+    }
+    function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+    function bust() { return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
+    function percentile(sorted, p) {
+      if (!sorted.length) return null;
+      if (sorted.length === 1) return sorted[0];
+      const idx = (sorted.length - 1) * p;
+      const lo = Math.floor(idx);
+      const hi = Math.ceil(idx);
+      if (lo === hi) return sorted[lo];
+      return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
+    }
+
+    async function fetchTimeout(url, opts = {}, ms = 8000) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), ms);
+      try {
+        return await fetch(url, { ...opts, signal: ctrl.signal, cache: 'no-store' });
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    // ---------- state ----------
+    let userIp = null;
+    let ipResolved = false;
+    let ipVisible = false;
+    let speedRunning = false;
+    let cs2Running = false;
+    let meterMode = 'idle';
+    let meterMax = 100;
+    let peakValue = 0;
+    let cs2State = new Map();
+
+    // ---------- IP / edge ----------
+    let ipAnimating = false;
+
+    function applyIpText() {
+      const el = $('meta-ip');
+      const btn = $('btn-toggle-ip');
+      if (!el || !btn) return;
+      if (!ipResolved) { el.textContent = '…'; btn.classList.add('hidden'); return; }
+      if (!userIp) { el.textContent = 'n/a'; btn.classList.add('hidden'); return; }
+      btn.classList.remove('hidden');
+      if (ipVisible) {
+        el.textContent = userIp;
+        btn.textContent = 'Hide';
+        btn.setAttribute('aria-pressed', 'true');
+      } else {
+        el.textContent = '••••••••';
+        btn.textContent = 'Show';
+        btn.setAttribute('aria-pressed', 'false');
+      }
+    }
+
+    function renderIp({ animate = false } = {}) {
+      const el = $('meta-ip');
+      const btn = $('btn-toggle-ip');
+      if (!el || !btn) return;
+
+      if (!ipResolved || !userIp) {
+        el.classList.remove('is-fading');
+        applyIpText();
+        return;
+      }
+
+      if (!animate || ipAnimating) {
+        el.classList.remove('is-fading');
+        applyIpText();
+        return;
+      }
+
+      ipAnimating = true;
+      btn.disabled = true;
+      // Fade out → swap text → fade in
+      el.classList.add('is-fading');
+      const FADE_MS = 280;
+      window.setTimeout(() => {
+        applyIpText();
+        // next frame so browser paints opacity 0 with new text before fade-in
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            el.classList.remove('is-fading');
+            window.setTimeout(() => {
+              ipAnimating = false;
+              btn.disabled = false;
+            }, FADE_MS);
+          });
+        });
+      }, FADE_MS);
+    }
+
+    $('btn-toggle-ip').addEventListener('click', () => {
+      if (ipAnimating || !ipResolved || !userIp) return;
+      ipVisible = !ipVisible;
+      renderIp({ animate: !prefersReducedMotion() });
+    });
+
+    async function detectEdgeAndIp() {
+      try {
+        const r = await fetchTimeout(`${DOWN}?bytes=0&measId=${Date.now()}`, { mode: 'cors' }, 6000);
+        if (r.ok) {
+          const ip = r.headers.get('cf-meta-ip');
+          if (ip) userIp = ip;
+          await r.arrayBuffer().catch(() => {});
+        }
+      } catch {}
+      try {
+        const r = await fetchTimeout('https://speed.cloudflare.com/cdn-cgi/trace', { mode: 'cors' }, 5000);
+        if (r.ok) {
+          const text = await r.text();
+          const data = Object.fromEntries(
+            text.split('\n').filter(Boolean).map((l) => {
+              const i = l.indexOf('=');
+              return i > 0 ? [l.slice(0, i), l.slice(i + 1)] : [l, ''];
+            })
+          );
+          if (data.ip) userIp = data.ip;
+          if (data.colo) {
+            const city = COLO_NAMES[data.colo] || data.colo;
+            $('meta-edge').textContent = `${city} (${data.colo})`;
+          }
+        }
+      } catch {}
+      if ($('meta-edge').textContent === '…') $('meta-edge').textContent = 'Nearest edge';
+      if (!userIp) {
+        try {
+          const r = await fetchTimeout('https://api.ipify.org?format=json', { mode: 'cors' }, 5000);
+          if (r.ok) userIp = (await r.json()).ip || null;
+        } catch {}
+      }
+      ipResolved = true;
+      renderIp();
+    }
+
+    // ---------- meter ----------
+    function setupMeter(mode) {
+      meterMode = mode;
+      peakValue = 0;
+      showMeterBar();
+      const fill = $('meter-fill');
+      if (mode === 'ms') {
+        meterMax = 100;
+        $('meter-min').textContent = '0';
+        $('meter-mid').textContent = '50 ms';
+        $('meter-max').textContent = '100+';
+        fill.classList.add('running');
+      } else if (mode === 'mbps') {
+        meterMax = 100;
+        $('meter-min').textContent = '0';
+        $('meter-mid').textContent = '50';
+        $('meter-max').textContent = '100 Mbps';
+        fill.classList.add('running');
+      } else if (mode === 'pct') {
+        meterMax = 100;
+        $('meter-min').textContent = '0';
+        $('meter-mid').textContent = '50%';
+        $('meter-max').textContent = '100%';
+        fill.classList.add('running');
+      } else {
+        $('meter-min').textContent = '0';
+        $('meter-mid').textContent = '—';
+        $('meter-max').textContent = '—';
+        fill.classList.remove('running');
+      }
+      $('meter-peak').textContent = 'peak —';
+      setMeterT(0);
+    }
+
+    function adaptMax(v) {
+      if (meterMode !== 'mbps') return;
+      const targets = [50, 100, 200, 500, 1000, 2000, 5000];
+      let next = targets[targets.length - 1];
+      for (const t of targets) {
+        if (v * 1.25 <= t) { next = t; break; }
+      }
+      if (next !== meterMax) {
+        meterMax = next;
+        $('meter-mid').textContent = String(Math.round(meterMax / 2));
+        $('meter-max').textContent = meterMax >= 1000 ? `${meterMax}+ Mbps` : `${meterMax} Mbps`;
+      }
+    }
+
+    function pushMeter(raw) {
+      const v = Number(raw);
+      if (!Number.isFinite(v)) return;
+      if (meterMode === 'mbps') adaptMax(v);
+      const pct = meterMode === 'pct' ? v : Math.min(100, (v / meterMax) * 100);
+      setMeterT(pct);
+      if (meterMode !== 'pct' && meterMode !== 'idle' && v > peakValue) {
+        peakValue = v;
+        $('meter-peak').textContent =
+          meterMode === 'mbps' ? `peak ${formatSpeed(v)}` : `peak ${formatMs(v)}`;
+      }
+    }
+
+    function setPhase(phase, raw, unit) {
+      exitLiveDual();
+      const label = $('phase-label');
+      label.textContent = phase;
+      label.classList.add('active');
+      if ($('live-unit')) $('live-unit').textContent = unit;
+
+      if (raw == null || raw === '—') {
+        setLiveNumber(null, 'dash');
+      } else if (unit === 'Mbps') {
+        setLiveNumber(raw, 'mbps');
+        pushMeter(raw);
+      } else if (unit === '%') {
+        setLiveNumber(raw, 'pct');
+        pushMeter(raw);
+      } else {
+        setLiveNumber(raw, 'ms');
+        pushMeter(raw);
+      }
+
+      const key = phase.toLowerCase().includes('loss') ? 'loss'
+        : phase.toLowerCase().includes('down') ? 'download'
+        : phase.toLowerCase().includes('up') ? 'upload'
+        : phase.toLowerCase().includes('lat') ? 'latency'
+        : '';
+      const order = ['latency', 'loss', 'download', 'upload'];
+      const idx = order.indexOf(key);
+      document.querySelectorAll('.phase-chip').forEach((chip) => {
+        const p = chip.dataset.phase;
+        const pi = order.indexOf(p);
+        chip.classList.toggle('active', p === key);
+        chip.classList.toggle('done', pi >= 0 && pi < idx);
+      });
+    }
+
+    function clearError() {
+      const el = $('error-line');
+      el.textContent = '';
+      el.classList.remove('show');
+    }
+    function showError(msg) {
+      const el = $('error-line');
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+
+    // tone: good | fair | poor
+    function rateBufferbloat(deltaMs) {
+      // Score 0–100 from idle→load latency rise (lower delta = better)
+      if (deltaMs == null || !Number.isFinite(deltaMs)) {
+        return { tone: null, label: '—', letter: '—', score: null, pct: 0 };
+      }
+      const d = Math.max(0, deltaMs);
+      let score = Math.round(100 * Math.exp(-d / 55));
+      score = Math.max(0, Math.min(100, score));
+      if (d <= 5) score = Math.max(score, 98);
+      if (d <= 12) score = Math.max(score, 94);
+
+      let letter, tone, label;
+      if (score >= 95) { letter = 'A+'; tone = 'good'; label = 'Excellent'; }
+      else if (score >= 88) { letter = 'A'; tone = 'good'; label = 'Great'; }
+      else if (score >= 78) { letter = 'B'; tone = 'good'; label = 'Good'; }
+      else if (score >= 65) { letter = 'C'; tone = 'fair'; label = 'Mild'; }
+      else if (score >= 50) { letter = 'D'; tone = 'fair'; label = 'High'; }
+      else { letter = 'F'; tone = 'poor'; label = 'Severe'; }
+
+      return { tone, label, letter, score, pct: score, delta: d };
+    }
+
+
+    let bloatBarMode = 'progress'; // progress during test → score at end
+
+    function setBloatBar(pct, { hard = false, rate = null } = {}) {
+      let w = Number(pct);
+      if (!Number.isFinite(w) || w < 0) w = 0;
+      if (w > 100) w = 100;
+      const el = $('bloat-bar-fill');
+      if (el) el.style.width = '100%';
+      // Slow ease via Smooth (CSS transform transition removed so they don't fight)
+      if (hard) {
+        smooth.bloatBar.set(w, { hard: true });
+        if (el) {
+          el.style.transform = `scaleX(${w / 100})`;
+          el.dataset.pct = String(w);
+        }
+      } else {
+        const opts = {};
+        if (rate != null) opts.rate = rate;
+        else opts.rate = bloatBarMode === 'progress' ? 1.6 : 2.4; // crawl during test
+        smooth.bloatBar.set(w, opts);
+      }
+      startLoop();
+    }
+
+    // Live bufferbloat graph + chips during speed test
+    const bloatSeries = []; // raw samples { ms, phase }
+    const bloatSmooth = []; // snake-smoothed Y values chasing raw
+    let bloatHead = 0; // float index: line grows like a snake
+    let bloatIdleMs = null;
+    let bloatLoadedMs = null;
+    let bloatMaxIdle = null;
+    let bloatGraphRaf = 0;
+    let bloatGraphLastTs = 0;
+    let bloatScale = { min: 0, max: 40 };
+    let bloatHover = null; // { i, clientX, clientY }
+    let bloatGeom = null;
+    let bloatTipHome = null;
+    let bloatLocked = false; // true after download/load phase finalizes score
+
+    function resetBloatLive() {
+      bloatSeries.length = 0;
+      bloatSmooth.length = 0;
+      bloatHead = 0;
+      bloatIdleMs = null;
+      bloatLoadedMs = null;
+      bloatMaxIdle = null;
+      bloatHover = null;
+      bloatScale = { min: 0, max: 40 };
+      bloatGeom = null;
+      bloatLocked = false;
+      bloatBarMode = 'progress';
+      bloatFiltMs = null;
+      bloatXDenom = BLOAT_X_EXPECT - 1;
+      const bc = $('bloat-card');
+      if (bc) bc.classList.remove('tone-good', 'tone-fair', 'tone-poor');
+      if ($('bloat-score')) $('bloat-score').textContent = '—';
+      if ($('bloat-letter')) $('bloat-letter').textContent = '—';
+      if ($('bloat-idle')) $('bloat-idle').textContent = '—';
+      if ($('bloat-loaded')) $('bloat-loaded').textContent = '—';
+      if ($('bloat-delta')) $('bloat-delta').textContent = 'Sampling…';
+      setBloatBar(0, { hard: true });
+      if ($('bloat-note')) $('bloat-note').textContent = 'Watch idle latency, then the jump under download load.';
+      $('bloat-graph-wrap')?.classList.remove('has-data');
+      hideBloatTooltip();
+      startBloatGraphLoop();
+    }
+
+    function applyBloatLiveUI() {
+      if (bloatIdleMs != null && $('bloat-idle')) {
+        $('bloat-idle').textContent = formatMs(bloatIdleMs) + ' ms';
+      }
+      if (bloatLoadedMs != null && $('bloat-loaded')) {
+        $('bloat-loaded').textContent = formatMs(bloatLoadedMs) + ' ms';
+      }
+      if (bloatIdleMs != null && bloatLoadedMs != null) {
+        const delta = Math.max(0, bloatLoadedMs - bloatIdleMs);
+        const br = rateBufferbloat(delta);
+        const bc = $('bloat-card');
+        if (bc) {
+          bc.classList.remove('tone-good', 'tone-fair', 'tone-poor');
+          if (br.tone) bc.classList.add('tone-' + br.tone);
+        }
+        if ($('bloat-score')) $('bloat-score').textContent = String(br.score);
+        if ($('bloat-letter')) $('bloat-letter').textContent = br.letter;
+        if ($('bloat-delta')) {
+          $('bloat-delta').textContent =
+            (delta < 0.5 ? '±0 ms' : '+' + formatMs(delta) + ' ms') + ' · ' + br.label;
+        }
+        // Score bar is set only when the full speed test finishes (not live)
+        if ($('bloat-note')) {
+          $('bloat-note').textContent = br.score >= 90
+            ? 'Minimal queueing under load — excellent for games and calls.'
+            : br.score >= 70
+              ? 'Mild rise under load — fine for most use.'
+              : br.score >= 50
+                ? 'Noticeable bufferbloat under download load.'
+                : 'Severe bufferbloat — downloads spike your ping.';
+        }
+      } else if (bloatIdleMs != null && $('bloat-delta')) {
+        $('bloat-delta').textContent = 'Idle baseline · waiting for load…';
+        if ($('bloat-note')) $('bloat-note').textContent = 'Idle samples rolling — load phase starts with download.';
+      }
+      if (bloatMaxIdle != null) {
+        setStrip('st-maxlat', formatMs(bloatMaxIdle) + ' ms', rateLatency(bloatMaxIdle).tone);
+      }
+      if (bloatLoadedMs != null) {
+        setStrip('st-loaded', formatMs(bloatLoadedMs) + ' ms', rateLatency(bloatLoadedMs).tone);
+      }
+    }
+
+    function finalizeBloatScore(idleMs, loadedMs, { applyScoreBar = false } = {}) {
+      bloatLocked = true;
+      if (Number.isFinite(idleMs)) bloatIdleMs = idleMs;
+      if (Number.isFinite(loadedMs)) bloatLoadedMs = loadedMs;
+      // Finish snake at last sample (X already near right edge if count ≈ expect)
+      if (bloatSeries.length) {
+        bloatHead = bloatSeries.length - 1;
+        for (let i = 0; i < bloatSeries.length; i++) {
+          bloatSmooth[i] = bloatSeries[i].ms;
+        }
+        // Only collapse X span when short of expected samples
+        if (bloatSeries.length >= BLOAT_X_EXPECT) {
+          bloatXDenom = BLOAT_X_EXPECT - 1;
+        }
+        startBloatGraphLoop();
+      }
+      applyBloatLiveUI();
+      if (applyScoreBar && bloatIdleMs != null && bloatLoadedMs != null) {
+        const delta = Math.max(0, bloatLoadedMs - bloatIdleMs);
+        const br = rateBufferbloat(delta);
+        bloatBarMode = 'score';
+        setBloatBar(br.score ?? br.pct, { rate: 2.2 });
+      }
+    }
+
+    function updateBloatProgressBar() {
+      if (bloatBarMode !== 'progress') return;
+      // Sample-based crawl: idle → ~40%, load → ~85% (overall progress also drives it)
+      const idleN = bloatSeries.filter((p) => p.phase === 'idle').length;
+      const loadN = bloatSeries.filter((p) => p.phase === 'load').length;
+      const idlePart = Math.min(1, idleN / 24) * 40;
+      const loadPart = Math.min(1, loadN / 12) * 45;
+      const prog = Math.min(94, idlePart + loadPart);
+      // Only raise the bar (never yank backward vs overall-driven value)
+      const cur = Number(smooth.bloatBar.tgt ?? smooth.bloatBar.cur ?? 0);
+      if (prog > cur) setBloatBar(prog, { rate: 1.45 });
+    }
+
+    // Grow left→right across expected sample count (24 idle + 6 download load pings)
+    const BLOAT_X_CAP = 80;
+    const BLOAT_IDLE_EXPECT = 24;
+    const BLOAT_LOAD_EXPECT = 6;
+    const BLOAT_X_EXPECT = BLOAT_IDLE_EXPECT + BLOAT_LOAD_EXPECT; // 30 → tip hits right edge as load ends
+    let bloatXDenom = BLOAT_X_EXPECT - 1;
+    let bloatFiltMs = null;
+
+    function pushBloatSample(ms, phase) {
+      if (bloatLocked) return;
+      if (!Number.isFinite(ms) || ms < 0) return;
+
+      // Heavy pre-filter — raw CF latency is noisy; don't feed spikes straight into the snake
+      if (bloatFiltMs == null) bloatFiltMs = ms;
+      else {
+        // idle: smoother; load: a bit more responsive to real rises
+        const alpha = phase === 'load' ? 0.28 : 0.16;
+        bloatFiltMs = bloatFiltMs * (1 - alpha) + ms * alpha;
+      }
+      const filtered = bloatFiltMs;
+
+      const prevSmooth = bloatSmooth.length
+        ? bloatSmooth[bloatSmooth.length - 1]
+        : filtered;
+      bloatSeries.push({ ms: filtered, phase, raw: ms });
+      // new segment starts at previous tip → eases toward filtered target
+      bloatSmooth.push(prevSmooth);
+
+      // Cap length without shifting X (capacity is fixed; drop oldest only past CAP)
+      if (bloatSeries.length > BLOAT_X_CAP) {
+        bloatSeries.shift();
+        bloatSmooth.shift();
+        bloatHead = Math.max(0, bloatHead - 1);
+      }
+      $('bloat-graph-wrap')?.classList.add('has-data');
+
+      if (phase === 'idle') {
+        bloatIdleMs = bloatIdleMs == null ? ms : bloatIdleMs * 0.72 + ms * 0.28;
+        bloatMaxIdle = bloatMaxIdle == null ? ms : Math.max(bloatMaxIdle, ms);
+      } else {
+        bloatLoadedMs = bloatLoadedMs == null ? ms : bloatLoadedMs * 0.55 + ms * 0.45;
+      }
+      applyBloatLiveUI();
+      if (bloatBarMode === 'progress') updateBloatProgressBar();
+      startBloatGraphLoop();
+    }
+
+    function targetScaleFromSmooth() {
+      const n = Math.max(1, Math.ceil(bloatHead) + 1);
+      const vals = bloatSmooth.slice(0, Math.min(n, bloatSmooth.length));
+      if (!vals.length) return { min: 0, max: 40 };
+      let minV = Math.min(...vals);
+      let maxV = Math.max(...vals);
+      // Wider floor so tiny idle jitter doesn't thrash the Y scale
+      if (maxV - minV < 16) {
+        const mid = (maxV + minV) / 2;
+        minV = mid - 8;
+        maxV = mid + 8;
+      }
+      const span = maxV - minV;
+      minV = Math.max(0, minV - span * 0.2);
+      maxV = maxV + span * 0.24;
+      return { min: minV, max: maxV };
+    }
+
+    function displayNeedsSettle() {
+      if (!bloatSeries.length) return false;
+      const headTgt = Math.max(0, bloatSeries.length - 1);
+      if (Math.abs(bloatHead - headTgt) > 0.02) return true;
+      for (let i = 0; i < bloatSeries.length; i++) {
+        if (Math.abs(bloatSmooth[i] - bloatSeries[i].ms) > 0.12) return true;
+      }
+      const tgt = targetScaleFromSmooth();
+      if (Math.abs(bloatScale.min - tgt.min) > 0.08) return true;
+      if (Math.abs(bloatScale.max - tgt.max) > 0.08) return true;
+      const nIdx = Math.max(1, bloatSeries.length - 1);
+      const expectDenom = BLOAT_X_EXPECT - 1;
+      let denomTgt = expectDenom;
+      if (nIdx > expectDenom) denomTgt = nIdx;
+      if (bloatLocked && nIdx < expectDenom) denomTgt = nIdx;
+      if (Math.abs(bloatXDenom - denomTgt) > 0.05) return true;
+      return !!bloatHover;
+    }
+
+    function startBloatGraphLoop() {
+      if (bloatGraphRaf) return;
+      bloatGraphLastTs = performance.now();
+      const tick = (now) => {
+        const dt = Math.min(0.05, (now - bloatGraphLastTs) / 1000);
+        bloatGraphLastTs = now;
+
+        // Head eases right slowly — no snap to newest sample
+        const headTgt = Math.max(0, bloatSeries.length - 1);
+        // Head grows left → right; stay close to latest sample so tip hits end with last ping
+        const headA = 1 - Math.exp(-3.4 * dt);
+        bloatHead += (headTgt - bloatHead) * headA;
+
+        // Y chase: uniform moderate lag
+        for (let i = 0; i < bloatSeries.length; i++) {
+          const a = 1 - Math.exp(-3.2 * dt);
+          bloatSmooth[i] += (bloatSeries[i].ms - bloatSmooth[i]) * a;
+        }
+
+        // X span locked to expected sample count during the run so the snake
+        // walks left→right and naturally reaches the end as the last load sample lands.
+        // Only shrink denom after lock if we got fewer samples (no sudden stretch when full).
+        const nIdx = Math.max(1, bloatSeries.length - 1);
+        const expectDenom = BLOAT_X_EXPECT - 1;
+        let denomTgt = expectDenom;
+        if (nIdx > expectDenom) denomTgt = nIdx; // overflow samples
+        if (bloatLocked && nIdx < expectDenom) {
+          // incomplete run — gentle stretch to fill width
+          denomTgt = nIdx;
+        }
+        const da = 1 - Math.exp(-(bloatLocked && nIdx < expectDenom ? 2.0 : 1.2) * dt);
+        bloatXDenom += (denomTgt - bloatXDenom) * da;
+        if (bloatXDenom < 1) bloatXDenom = 1;
+
+        // Y scale eases slowly so the whole line doesn't bounce
+        const tgtScale = targetScaleFromSmooth();
+        const sa = 1 - Math.exp(-1.6 * dt);
+        bloatScale.min += (tgtScale.min - bloatScale.min) * sa;
+        bloatScale.max += (tgtScale.max - bloatScale.max) * sa;
+
+        drawBloatGraph();
+
+        if (displayNeedsSettle()) {
+          bloatGraphRaf = requestAnimationFrame(tick);
+        } else {
+          bloatGraphRaf = 0;
+        }
+      };
+      bloatGraphRaf = requestAnimationFrame(tick);
+    }
+
+    function ensureTipOnBody() {
+      const tip = $('bloat-tooltip');
+      if (!tip) return null;
+      if (!bloatTipHome) bloatTipHome = tip.parentElement;
+      if (tip.parentElement !== document.body) {
+        document.body.appendChild(tip);
+      }
+      return tip;
+    }
+
+    function hideBloatTooltip() {
+      const tip = $('bloat-tooltip');
+      if (!tip) return;
+      tip.classList.remove('show');
+      tip.hidden = true;
+    }
+
+    function showBloatTooltip(clientX, clientY, ms, phase) {
+      const tip = ensureTipOnBody();
+      if (!tip) return;
+      tip.hidden = false;
+      tip.classList.add('show');
+      tip.classList.toggle('phase-load', phase === 'load');
+      tip.classList.toggle('phase-idle', phase !== 'load');
+      if ($('bloat-tip-phase')) $('bloat-tip-phase').textContent = phase === 'load' ? 'Under load' : 'Idle';
+      if ($('bloat-tip-val')) $('bloat-tip-val').textContent = formatMs(ms);
+      // fixed to viewport — never clipped by graph
+      const pad = 12;
+      const tw = tip.offsetWidth || 72;
+      const th = tip.offsetHeight || 36;
+      let x = clientX;
+      let y = clientY;
+      x = Math.max(tw / 2 + pad, Math.min(window.innerWidth - tw / 2 - pad, x));
+      // prefer above; if too high, flip below
+      const above = y - th - 16;
+      if (above < pad) {
+        tip.style.transform = 'translate(-50%, 14px) scale(1)';
+      } else {
+        tip.style.transform = 'translate(-50%, calc(-100% - 14px)) scale(1)';
+      }
+      tip.style.left = x + 'px';
+      tip.style.top = y + 'px';
+    }
+
+    function onBloatPointer(clientX, clientY, inside) {
+      const wrap = $('bloat-graph-wrap');
+      if (!wrap || !bloatGeom || bloatSeries.length < 2) {
+        bloatHover = null;
+        hideBloatTooltip();
+        return;
+      }
+      if (!inside) {
+        bloatHover = null;
+        hideBloatTooltip();
+        startBloatGraphLoop();
+        return;
+      }
+      const rect = wrap.getBoundingClientRect();
+      const cssX = clientX - rect.left;
+      const { padL, plotW } = bloatGeom;
+      const maxI = Math.max(0, Math.min(bloatSeries.length - 1, bloatHead));
+      const rel = (cssX - padL) / (plotW || 1);
+      const i = Math.max(0, Math.min(Math.floor(maxI + 1e-6), Math.round(rel * Math.max(bloatXDenom, 1))));
+      const ms = bloatSmooth[i] ?? bloatSeries[i].ms;
+      const phase = bloatSeries[i].phase;
+      bloatHover = { i, clientX, clientY };
+      showBloatTooltip(clientX, clientY, ms, phase);
+      startBloatGraphLoop();
+    }
+
+    function bindBloatGraphPointer() {
+      const wrap = $('bloat-graph-wrap');
+      if (!wrap || wrap.dataset.bound) return;
+      wrap.dataset.bound = '1';
+      wrap.addEventListener('pointermove', (e) => onBloatPointer(e.clientX, e.clientY, true));
+      wrap.addEventListener('pointerleave', () => onBloatPointer(0, 0, false));
+      wrap.addEventListener('pointerdown', (e) => onBloatPointer(e.clientX, e.clientY, true));
+    }
+
+    // Sample smooth path at float index (catmull-rom-ish lerp)
+    function sampleSnake(f) {
+      const n = bloatSmooth.length;
+      if (n === 0) return { ms: 0, phase: 'idle' };
+      if (n === 1) return { ms: bloatSmooth[0], phase: bloatSeries[0].phase };
+      const maxF = Math.min(f, n - 1);
+      const i0 = Math.floor(maxF);
+      const i1 = Math.min(n - 1, i0 + 1);
+      const t = maxF - i0;
+      // smoothstep for silkier motion
+      const s = t * t * (3 - 2 * t);
+      const ms = bloatSmooth[i0] + (bloatSmooth[i1] - bloatSmooth[i0]) * s;
+      const phase = t < 0.5 ? bloatSeries[i0].phase : bloatSeries[i1].phase;
+      return { ms, phase };
+    }
+
+    function drawBloatGraph() {
+      const canvas = $('bloat-graph');
+      const wrap = $('bloat-graph-wrap');
+      if (!canvas || !wrap) return;
+      bindBloatGraphPointer();
+
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const rect = wrap.getBoundingClientRect();
+      const cssW = Math.max(40, rect.width);
+      const cssH = Math.max(40, rect.height);
+      const w = Math.floor(cssW * dpr);
+      const h = Math.floor(cssH * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+
+      const minV = bloatScale.min;
+      const maxV = bloatScale.max;
+      const range = Math.max(1e-6, maxV - minV);
+
+      // Dynamic left pad from max tick width (3-digit + breathing room)
+      const topLab = maxV >= 100 ? String(Math.round(maxV)) : maxV >= 10 ? maxV.toFixed(0) : maxV.toFixed(1);
+      // room for widest of top value OR bottom "0.0 ms"
+      const padL = Math.max(44, 12 + Math.max(topLab.length, 5) * 7.0) * dpr;
+      const padR = 12 * dpr;
+      const padT = 10 * dpr;
+      const padB = 10 * dpr;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const head = Math.max(0, Math.min(bloatHead, Math.max(0, bloatSeries.length - 1)));
+
+      bloatGeom = {
+        padL: padL / dpr,
+        padR: padR / dpr,
+        padT: padT / dpr,
+        padB: padB / dpr,
+        plotW: plotW / dpr,
+        plotH: plotH / dpr,
+        minV,
+        maxV,
+        n: bloatSeries.length,
+        head,
+        dpr,
+      };
+
+      const xAt = (f) => {
+        // denom ≈ expected sample span during test → line starts left, grows right
+        // after lock, denom eases to n-1 → tip settles on the right edge
+        const denom = Math.max(bloatXDenom, 1e-3);
+        return padL + (f / denom) * plotW;
+      };
+      const yAt = (v) => padT + (1 - (v - minV) / range) * plotH;
+
+      // Y grid + labels — unit only on bottom tick (no free-floating "ms")
+      const ticks = 4;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.font = `${10 * dpr}px ui-sans-serif, system-ui, sans-serif`;
+      for (let g = 0; g <= ticks; g++) {
+        const tt = g / ticks;
+        const v = maxV - tt * range;
+        const y = padT + tt * plotH;
+        ctx.strokeStyle = 'rgba(255,255,255,0.045)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+
+        let label;
+        if (v >= 100) label = String(Math.round(v));
+        else if (v >= 10) label = v.toFixed(0);
+        else label = v.toFixed(1);
+
+        // Bottom tick: "0 ms" as one label — unit never collides with upper numbers
+        ctx.fillStyle = 'rgba(160,160,160,0.85)';
+        if (g === ticks) {
+          ctx.fillText(label + ' ms', padL - 6 * dpr, y);
+        } else {
+          ctx.fillText(label, padL - 6 * dpr, y);
+        }
+      }
+
+      if (bloatSeries.length < 1 || head < 0.02) return;
+
+      // Dense path samples along snake head for ultra-smooth curve
+      const steps = Math.max(32, Math.ceil(head * 8));
+      const path = [];
+      for (let s = 0; s <= steps; s++) {
+        const f = (s / steps) * head;
+        const samp = sampleSnake(f);
+        path.push({
+          x: xAt(f),
+          y: yAt(samp.ms),
+          ms: samp.ms,
+          phase: samp.phase,
+          f,
+        });
+      }
+
+      // Stroke only — no under-fill gradient
+      // Stroke in phase-colored segments
+      const strokeRun = (from, to, color) => {
+        if (to <= from) return;
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.15 * dpr;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.moveTo(path[from].x, path[from].y);
+        for (let i = from; i < to; i++) {
+          const p0 = path[i];
+          const p1 = path[i + 1];
+          const mx = (p0.x + p1.x) / 2;
+          const my = (p0.y + p1.y) / 2;
+          ctx.quadraticCurveTo(p0.x, p0.y, mx, my);
+        }
+        ctx.lineTo(path[to].x, path[to].y);
+        ctx.stroke();
+      };
+
+      let seg0 = 0;
+      for (let i = 1; i < path.length; i++) {
+        if (path[i].phase !== path[seg0].phase) {
+          strokeRun(seg0, i, path[seg0].phase === 'load' ? '#fb923c' : '#60a5fa');
+          seg0 = i;
+        }
+      }
+      strokeRun(seg0, path.length - 1, path[seg0].phase === 'load' ? '#fb923c' : '#60a5fa');
+
+      // Snake head
+      const tip = path[path.length - 1];
+      const headCol = tip.phase === 'load' ? '#fb923c' : '#60a5fa';
+      ctx.beginPath();
+      ctx.fillStyle = headCol;
+      ctx.globalAlpha = 0.22;
+      ctx.arc(tip.x, tip.y, 7 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.fillStyle = headCol;
+      ctx.arc(tip.x, tip.y, 3.1 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = '#fff';
+      ctx.arc(tip.x, tip.y, 1.2 * dpr, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hover
+      if (bloatHover && bloatHover.i != null && bloatSeries[bloatHover.i]) {
+        const i = bloatHover.i;
+        const hx = xAt(i);
+        const hy = yAt(bloatSmooth[i] ?? bloatSeries[i].ms);
+        const hCol = bloatSeries[i].phase === 'load' ? '#fb923c' : '#60a5fa';
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.setLineDash([3 * dpr, 3 * dpr]);
+        ctx.beginPath();
+        ctx.moveTo(hx, padT);
+        ctx.lineTo(hx, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.strokeStyle = hCol;
+        ctx.lineWidth = 1.6 * dpr;
+        ctx.arc(hx, hy, 5 * dpr, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.fillStyle = hCol;
+        ctx.arc(hx, hy, 2.3 * dpr, 0, Math.PI * 2);
+        ctx.fill();
+        // keep tooltip pinned to cursor while hovering
+        showBloatTooltip(
+          bloatHover.clientX,
+          bloatHover.clientY,
+          bloatSmooth[i] ?? bloatSeries[i].ms,
+          bloatSeries[i].phase
+        );
+      }
+    }
+
+    function rateDownload(mbps) {
+      if (mbps >= 100) return { label: 'Excellent', tone: 'good', pct: 100 };
+      if (mbps >= 50) return { label: 'Good', tone: 'good', pct: 80 };
+      if (mbps >= 25) return { label: 'Fair', tone: 'fair', pct: 55 };
+      if (mbps >= 10) return { label: 'Slow', tone: 'fair', pct: 35 };
+      return { label: 'Poor', tone: 'poor', pct: 15 };
+    }
+    function rateUpload(mbps) {
+      if (mbps >= 50) return { label: 'Excellent', tone: 'good', pct: 100 };
+      if (mbps >= 20) return { label: 'Good', tone: 'good', pct: 80 };
+      if (mbps >= 10) return { label: 'Fair', tone: 'fair', pct: 55 };
+      if (mbps >= 5) return { label: 'Slow', tone: 'fair', pct: 35 };
+      return { label: 'Poor', tone: 'poor', pct: 15 };
+    }
+    function rateLatency(ms) {
+      if (ms <= 20) return { label: 'Excellent', tone: 'good', pct: 100 };
+      if (ms <= 50) return { label: 'Good', tone: 'good', pct: 75 };
+      if (ms <= 100) return { label: 'Fair', tone: 'fair', pct: 50 };
+      if (ms <= 200) return { label: 'High', tone: 'fair', pct: 30 };
+      return { label: 'Poor', tone: 'poor', pct: 12 };
+    }
+    function rateJitter(ms) {
+      if (ms <= 5) return { label: 'Excellent', tone: 'good', pct: 100 };
+      if (ms <= 15) return { label: 'Good', tone: 'good', pct: 75 };
+      if (ms <= 30) return { label: 'Fair', tone: 'fair', pct: 50 };
+      if (ms <= 50) return { label: 'Unstable', tone: 'fair', pct: 30 };
+      return { label: 'Poor', tone: 'poor', pct: 12 };
+    }
+    function rateLoss(pct) {
+      if (pct <= 0) return { label: 'None', tone: 'good', pct: 100 };
+      if (pct < 0.5) return { label: 'Excellent', tone: 'good', pct: 90 };
+      if (pct < 1) return { label: 'Good', tone: 'good', pct: 75 };
+      if (pct < 2) return { label: 'Fair', tone: 'fair', pct: 50 };
+      if (pct < 5) return { label: 'High', tone: 'fair', pct: 30 };
+      return { label: 'Poor', tone: 'poor', pct: 12 };
+    }
+    function rateCs2Ping(ms) {
+      if (ms == null) return 'poor';
+      // Match faceit-ping-extension: good <50, medium <100
+      if (ms < 50) return 'good';
+      if (ms < 100) return 'fair';
+      return 'poor';
+    }
+    function rateCs2Jitter(ms) {
+      if (ms == null) return 'poor';
+      if (ms <= 8) return 'good';
+      if (ms <= 20) return 'fair';
+      return 'poor';
+    }
+    function rateCs2Loss(pct) {
+      if (pct == null) return 'poor';
+      if (pct <= 1) return 'good';
+      if (pct <= 5) return 'fair';
+      return 'poor';
+    }
+
+    function paintMetric(id, value, rater) {
+      const status = $(`s-${id}`);
+      const card = $(`m-${id}`);
+      card.classList.remove('tone-good', 'tone-fair', 'tone-poor', 'pulse');
+
+      if (!Number.isFinite(value)) {
+        setMetricNum(id, null);
+        status.className = 'metric-status';
+        status.querySelector('.label').textContent = '—';
+        $(`b-${id}`).className = 'bar';
+        setBar(id, 0);
+        return;
+      }
+
+      const rating = rater(value);
+      setMetricNum(id, value);
+      status.className = `metric-status status-${rating.tone}`;
+      status.querySelector('.label').textContent = rating.label;
+      $(`b-${id}`).className = `bar ${rating.tone || ''}`.trim();
+      setBar(id, rating.pct);
+      card.classList.add(`tone-${rating.tone}`, 'pulse');
+      setTimeout(() => card.classList.remove('pulse'), 450);
+    }
+
+    function resetSpeedMetrics() {
+      exitLiveDual();
+      ['download', 'loaded', 'latency', 'jitter', 'loss', 'minlat'].forEach((id) => {
+        setMetricNum(id, null);
+        const card = $(`m-${id}`);
+        if (!card) return;
+        card.classList.remove('tone-good', 'tone-fair', 'tone-poor');
+        const st = $(`s-${id}`);
+        if (st) {
+          st.className = 'metric-status';
+          st.querySelector('.label').textContent = '—';
+        }
+        const b = $(`b-${id}`);
+        if (b) {
+          b.className = 'bar';
+          const fill = b.querySelector('i');
+          if (fill) {
+            fill.classList.remove('fade-out');
+            fill.style.opacity = '';
+            fill.style.width = '0%';
+            fill.style.background = barColorAt(0);
+          }
+        }
+        setBar(id, 0, { hard: true });
+      });
+      smooth.nums.upload?.clear();
+      ['st-maxlat', 'st-loaded', 'st-peakdl', 'st-peakul'].forEach((id) => {
+        const el = $(id);
+        if (!el) return;
+        el.textContent = '—';
+        el.className = 'v dim';
+      });
+      resetBloatLive();
+    }
+
+    function setStrip(id, text, tone) {
+      const el = $(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'v' + (text === '—' ? ' dim' : '') + (tone ? ` tone-${tone}` : '');
+    }
+
+    // ---------- Cloudflare engine ----------
+    function parseServerTime(headers) {
+      const st = headers.get('server-timing');
+      if (!st) return 0;
+      const req = st.match(/(?:^|,\s*)cfReq(?:uest)?Dur(?:ation)?;\s*dur=([0-9.]+)/i);
+      if (req && +req[1] > 0) return +req[1];
+      let sum = 0;
+      for (const m of st.matchAll(/(?:^|,\s*)cfSpeed[a-zA-Z]*;\s*dur=([0-9.]+)/gi)) sum += +m[1];
+      return sum;
+    }
+
+    async function pingOnce() {
+      const url = `${DOWN}?bytes=0&measId=${bust()}`;
+      const t0 = performance.now();
+      const r = await fetchTimeout(url, { mode: 'cors', cache: 'no-store' }, 8000);
+      if (!r.ok) throw new Error('Latency probe failed');
+      const serverTime = parseServerTime(r.headers);
+      await r.arrayBuffer();
+      const wall = performance.now() - t0;
+      const perf = performance.getEntriesByName(url).slice(-1)[0];
+      if (perf && perf.responseStart > 0 && perf.requestStart > 0) {
+        return Math.max(0, (perf.responseStart - perf.requestStart) - serverTime);
+      }
+      return Math.max(0, wall - serverTime);
+    }
+
+    async function measureLatency({ samples = 24, onSample } = {}) {
+      for (let i = 0; i < 3; i++) { try { await pingOnce(); } catch {} }
+      const times = [];
+      for (let i = 0; i < samples; i++) {
+        const ms = await pingOnce();
+        times.push(ms);
+        onSample?.(ms, i + 1, samples);
+        await sleep(20);
+      }
+      const sorted = [...times].sort((a, b) => a - b);
+      let j = 0;
+      for (let i = 1; i < times.length; i++) j += Math.abs(times[i] - times[i - 1]);
+      return {
+        latency: percentile(sorted, 0.5),
+        jitter: times.length > 1 ? j / (times.length - 1) : 0,
+        min: sorted[0],
+        max: sorted[sorted.length - 1],
+        samples: times,
+      };
+    }
+
+    async function measurePacketLoss({ packets = 40, timeout = 450, onProgress } = {}) {
+      try { await pingOnce(); } catch {}
+      let sent = 0, lost = 0;
+      const batch = 5;
+      for (let i = 0; i < packets; i += batch) {
+        const n = Math.min(batch, packets - i);
+        const results = await Promise.all(
+          Array.from({ length: n }, async () => {
+            const url = `${DOWN}?bytes=0&measId=${bust()}`;
+            const t0 = performance.now();
+            try {
+              const r = await fetchTimeout(url, { mode: 'cors', cache: 'no-store' }, timeout);
+              await r.arrayBuffer();
+              if (!r.ok || performance.now() - t0 >= timeout - 15) return false;
+              return true;
+            } catch {
+              return false;
+            }
+          })
+        );
+        sent += n;
+        lost += results.filter((ok) => !ok).length;
+        onProgress?.({ sent, lost, pct: (lost / sent) * 100 });
+        await sleep(15);
+      }
+      return { sent, lost, pct: sent ? (lost / sent) * 100 : 0 };
+    }
+
+    async function dlOnce(bytes) {
+      const t0 = performance.now();
+      const r = await fetchTimeout(`${DOWN}?bytes=${bytes}&measId=${bust()}`, { mode: 'cors' }, 60000);
+      const buf = await r.arrayBuffer();
+      const ms = Math.max(1, performance.now() - t0);
+      return { bytes: buf.byteLength, mbps: (buf.byteLength * 8) / (ms * 1000) };
+    }
+
+    async function measureDownload(onProgress) {
+      const plan = [
+        { bytes: 1e6, streams: 2 },
+        { bytes: 5e6, streams: 4 },
+        { bytes: 1e7, streams: 6 },
+        { bytes: 2.5e7, streams: 6 },
+        { bytes: 2.5e7, streams: 8 },
+        { bytes: 5e7, streams: 8 },
+      ];
+      const speeds = [];
+      const loadedSamples = [];
+      for (let i = 0; i < plan.length; i++) {
+        const { bytes, streams } = plan[i];
+        const t0 = performance.now();
+        const [parts, loaded] = await Promise.all([
+          Promise.all(Array.from({ length: streams }, () => dlOnce(bytes))),
+          pingOnce().catch(() => null),
+        ]);
+        const total = parts.reduce((s, p) => s + p.bytes, 0);
+        const mbps = (total * 8) / (Math.max(1, performance.now() - t0) * 1000);
+        speeds.push(mbps);
+        if (loaded != null) loadedSamples.push(loaded);
+        onProgress?.({ mbps, step: i + 1, total: plan.length, loaded });
+        await sleep(40);
+      }
+      const top = [...speeds].sort((a, b) => b - a).slice(0, Math.ceil(speeds.length / 2));
+      return {
+        download: top.reduce((a, b) => a + b, 0) / top.length,
+        loadedLat: loadedSamples.length
+          ? percentile([...loadedSamples].sort((a, b) => a - b), 0.5)
+          : null,
+        multi: plan[plan.length - 1].streams,
+      };
+    }
+
+    async function ulOnce(bytes) {
+      const body = new Blob([new ArrayBuffer(bytes)]);
+      const t0 = performance.now();
+      const r = await fetchTimeout(UP, { method: 'POST', body, mode: 'cors' }, 90000);
+      await r.arrayBuffer().catch(() => {});
+      if (!r.ok) throw new Error('Upload failed');
+      const ms = Math.max(1, performance.now() - t0);
+      return { bytes, mbps: (bytes * 8) / (ms * 1000) };
+    }
+
+    async function measureUpload(onProgress) {
+      const plan = [
+        { bytes: 5e5, streams: 2 },
+        { bytes: 1e6, streams: 3 },
+        { bytes: 2.5e6, streams: 4 },
+        { bytes: 5e6, streams: 4 },
+        { bytes: 1e7, streams: 4 },
+        { bytes: 1e7, streams: 6 },
+      ];
+      const speeds = [];
+      for (let i = 0; i < plan.length; i++) {
+        const { bytes, streams } = plan[i];
+        const t0 = performance.now();
+        const parts = await Promise.all(Array.from({ length: streams }, () => ulOnce(bytes)));
+        const total = parts.reduce((s, p) => s + p.bytes, 0);
+        const mbps = (total * 8) / (Math.max(1, performance.now() - t0) * 1000);
+        speeds.push(mbps);
+        onProgress?.({ mbps, step: i + 1, total: plan.length });
+        await sleep(40);
+      }
+      const top = [...speeds].sort((a, b) => b - a).slice(0, Math.ceil(speeds.length / 2));
+      return top.reduce((a, b) => a + b, 0) / top.length;
+    }
+
+    // ---------- CS2 ----------
+    // Area groups matching Valve SDR geography (CS2 Region Picker source)
+    const AREA_ORDER = [
+      'Europe',
+      'North America',
+      'South America',
+      'Asia Pacific',
+      'Oceania',
+      'Middle East',
+      'Africa',
+      'All',
+    ];
+
+    const NA_CODES = new Set(['iad', 'atl', 'ord', 'dfw', 'lax', 'sea']);
+    const EU_CODES = new Set(['ams', 'fra', 'lhr', 'mad', 'par', 'sto', 'sto2', 'vie', 'waw']);
+    const SA_CODES = new Set(['gru', 'eze', 'scl', 'lim']);
+    const APAC_CODES = new Set(['tyo', 'seo', 'hkg', 'sgp', 'bom2', 'maa2', 'gum']);
+    // China partner POPs removed — unreliable for CS2 latency testing here
+    const CN_CODES = new Set([
+      'pekm', 'pekt', 'peku', 'ctum', 'ctut', 'ctuu',
+      'pvgm', 'pvgt', 'pvgu', 'tgdm', 'tgdt', 'tgdu',
+    ]);
+
+    function isChinaServer(r) {
+      const code = (r.code || '').toLowerCase();
+      if (CN_CODES.has(code)) return true;
+      const blob = `${r.detail || ''} ${r.name || ''} ${r.desc || ''} ${r.area || ''}`.toLowerCase();
+      return /\bchina\b|alibaba|tencent|beijing|shanghai|chengdu|guangzhou|\bcn\b/.test(blob);
+    }
+
+    function classifyArea(r) {
+      const code = (r.code || '').toLowerCase();
+      if (EU_CODES.has(code)) return 'Europe';
+      if (NA_CODES.has(code)) return 'North America';
+      if (SA_CODES.has(code)) return 'South America';
+      if (APAC_CODES.has(code)) return 'Asia Pacific';
+      if (code === 'syd') return 'Oceania';
+      if (code === 'dxb') return 'Middle East';
+      if (code === 'jnb') return 'Africa';
+
+      const blob = `${r.detail || ''} ${r.name || ''} ${r.desc || ''}`.toLowerCase();
+      if (/netherlands|germany|england|spain|france|sweden|austria|poland|ireland|italy|belgium|finland|denmark|norway|portugal|switzerland|europe/.test(blob)) return 'Europe';
+      if (/united states|canada|virginia|texas|california|illinois|georgia|washington|seattle|dallas|chicago|atlanta|los angeles|sterling/.test(blob)) return 'North America';
+      if (/brazil|argentina|chile|peru|colombia|mexico|sao paulo|buenos|santiago|lima/.test(blob)) return 'South America';
+      if (/japan|korea|hong kong|singapore|india|mumbai|chennai|guam/.test(blob)) return 'Asia Pacific';
+      if (/australia|sydney/.test(blob)) return 'Oceania';
+      if (/emirates|dubai|bahrain|middle east/.test(blob)) return 'Middle East';
+      if (/south africa|johannesburg|africa/.test(blob)) return 'Africa';
+      return 'Asia Pacific';
+    }
+
+    // ISO country codes for flag icons (Valve POP → country)
+    const POP_CC = {
+      ams: 'nl', fra: 'de', lhr: 'gb', mad: 'es', par: 'fr',
+      sto: 'se', sto2: 'se', vie: 'at', waw: 'pl',
+      iad: 'us', atl: 'us', ord: 'us', dfw: 'us', lax: 'us', sea: 'us',
+      gru: 'br', eze: 'ar', scl: 'cl', lim: 'pe',
+      tyo: 'jp', seo: 'kr', hkg: 'hk', sgp: 'sg', bom2: 'in', maa2: 'in', gum: 'gu',
+      syd: 'au',
+      dxb: 'ae',
+      jnb: 'za',
+      pekm: 'cn', pekt: 'cn', peku: 'cn',
+      ctum: 'cn', ctut: 'cn', ctuu: 'cn',
+      pvgm: 'cn', pvgt: 'cn', pvgu: 'cn',
+      tgdm: 'cn', tgdt: 'cn', tgdu: 'cn',
+    };
+
+    function countryCodeFor(r) {
+      if (r.cc) return String(r.cc).toLowerCase();
+      const code = (r.code || '').toLowerCase();
+      if (POP_CC[code]) return POP_CC[code];
+      const blob = `${r.detail || ''} ${r.name || ''} ${r.desc || ''}`.toLowerCase();
+      const rules = [
+        [/netherlands|amsterdam/, 'nl'], [/germany|frankfurt/, 'de'], [/england|london|uk|united kingdom/, 'gb'],
+        [/spain|madrid/, 'es'], [/france|paris/, 'fr'], [/sweden|stockholm/, 'se'],
+        [/austria|vienna/, 'at'], [/poland|warsaw/, 'pl'],
+        [/virginia|texas|california|illinois|georgia|washington|seattle|dallas|chicago|atlanta|los angeles|sterling|united states/, 'us'],
+        [/brazil|sao paulo/, 'br'], [/argentina|buenos/, 'ar'], [/chile|santiago/, 'cl'], [/peru|lima/, 'pe'],
+        [/japan|tokyo/, 'jp'], [/korea|seoul/, 'kr'], [/hong kong/, 'hk'], [/singapore/, 'sg'],
+        [/india|mumbai|chennai/, 'in'], [/guam/, 'gu'], [/australia|sydney/, 'au'],
+        [/emirates|dubai/, 'ae'], [/south africa|johannesburg/, 'za'],
+        [/china|alibaba|tencent|beijing|shanghai|chengdu|guangzhou/, 'cn'],
+      ];
+      for (const [re, cc] of rules) if (re.test(blob)) return cc;
+      return null;
+    }
+
+
+    let ALL_CS2_REGIONS = [];
+    let selectedArea = 'Europe';
+    let defaultAreaResolved = false;
+
+    function flagHtml(cc) {
+      if (!cc) return '<span class="flag-fallback" aria-hidden="true">·</span>';
+      const u = String(cc).toLowerCase();
+      const up = u.toUpperCase();
+      // flagcdn — small PNGs; onerror → country code chip
+      return `<img class="flag" src="https://flagcdn.com/w40/${u}.png" srcset="https://flagcdn.com/w40/${u}.png 1x, https://flagcdn.com/w80/${u}.png 2x" width="18" height="13" alt="" title="${up}" loading="lazy" decoding="async" onerror="this.outerHTML='<span class=\'flag-fallback\' aria-hidden=\'true\'>${up}</span>'" />`;
+    }
+
+    function applyAreaFilter(area) {
+      selectedArea = area || 'All';
+      if (selectedArea === 'China') selectedArea = 'Asia Pacific';
+      if (cs2Mode === 'faceit') {
+        CS2_REGIONS = [...FACEIT_REGIONS];
+        return CS2_REGIONS;
+      }
+      if (selectedArea === 'All') {
+        CS2_REGIONS = [...ALL_CS2_REGIONS];
+      } else {
+        CS2_REGIONS = ALL_CS2_REGIONS.filter((r) => r.area === selectedArea);
+      }
+      return CS2_REGIONS;
+    }
+
+    function hostToProbes(host) {
+      const h = String(host || '').trim();
+      if (!h) return [];
+      // Prefer https always — http:// from an https page fails instantly (~0ms)
+      // which was showing fake 0 ms pings for many FACEIT IPs.
+      const urls = [`https://${h}/`, `http://${h}/`];
+      // de-dupe
+      return [...new Set(urls)];
+    }
+
+    function hostToProbe(host) {
+      return hostToProbes(host)[0] || '';
+    }
+
+    function mapFaceitServer(s) {
+      // Prefer explicit pingUrl (S3 co-located with FACEIT DC — same as faceit-ping-extension)
+      const pingUrl = (s.pingUrl || '').trim();
+      const host = s.host || (pingUrl ? pingUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') : '');
+      const probes = pingUrl
+        ? [pingUrl.replace(/\/$/, '')]
+        : hostToProbes(host);
+      return {
+        code: s.code,
+        name: s.name || s.code,
+        detail: s.detail || (s.cc || '').toUpperCase(),
+        ips: [host],
+        host,
+        probe: probes[0] || '',
+        probes,
+        cc: s.cc || null,
+        area: 'FACEIT EU',
+        source: 'faceit',
+        method: pingUrl ? 's3-head' : 'host',
+      };
+    }
+
+    async function loadFaceitRegions() {
+      if (faceitLoaded && FACEIT_REGIONS.length) return FACEIT_REGIONS;
+      try {
+        const r = await fetch('/faceit-eu-cis.json', { cache: 'default' });
+        if (!r.ok) throw new Error('FACEIT list HTTP ' + r.status);
+        const data = await r.json();
+        const list = Array.isArray(data.servers) ? data.servers : [];
+        if (!list.length) throw new Error('Empty FACEIT list');
+        FACEIT_REGIONS = list.map(mapFaceitServer);
+        faceitLoaded = true;
+        const tag = $('cs2-faceit-tag');
+        if (tag) tag.textContent = `EU · ${FACEIT_REGIONS.length} regions · S3 probes`;
+      } catch (err) {
+        console.warn('Failed to load faceit-eu-cis.json', err);
+        // Inline fallback from user script
+        FACEIT_REGIONS = [
+          { code: 'de', name: 'Germany', detail: 'eu-central-1', cc: 'de', host: 's3.eu-central-1.amazonaws.com', pingUrl: 'https://s3.eu-central-1.amazonaws.com' },
+          { code: 'nl', name: 'Netherlands', detail: 'eu-west-1', cc: 'nl', host: 's3.eu-west-1.amazonaws.com', pingUrl: 'https://s3.eu-west-1.amazonaws.com' },
+          { code: 'uk', name: 'United Kingdom', detail: 'eu-west-2', cc: 'gb', host: 's3.eu-west-2.amazonaws.com', pingUrl: 'https://s3.eu-west-2.amazonaws.com' },
+          { code: 'fr', name: 'France', detail: 'eu-west-3', cc: 'fr', host: 's3.eu-west-3.amazonaws.com', pingUrl: 'https://s3.eu-west-3.amazonaws.com' },
+          { code: 'se', name: 'Sweden', detail: 'eu-north-1', cc: 'se', host: 's3.eu-north-1.amazonaws.com', pingUrl: 'https://s3.eu-north-1.amazonaws.com' },
+          { code: 'fi', name: 'Finland', detail: 'eu-north-1', cc: 'fi', host: 's3.eu-north-1.amazonaws.com', pingUrl: 'https://s3.eu-north-1.amazonaws.com' },
+        ].map(mapFaceitServer);
+        faceitLoaded = true;
+      }
+      return FACEIT_REGIONS;
+    }
+
+    async function setCs2Mode(mode) {
+      if (cs2Running) return;
+      cs2Mode = mode === 'faceit' ? 'faceit' : 'valve';
+      $('mode-valve')?.classList.toggle('active', cs2Mode === 'valve');
+      $('mode-faceit')?.classList.toggle('active', cs2Mode === 'faceit');
+      const modeEl = $('cs2-mode') || document.querySelector('.cs2-mode');
+      if (modeEl) modeEl.setAttribute('data-mode', cs2Mode);
+      document.querySelector('.cs2-progress')?.classList.toggle('is-faceit', cs2Mode === 'faceit');
+      const pick = $('cs2-region-pick');
+      const tag = $('cs2-faceit-tag');
+      if (cs2Mode === 'faceit') {
+        pick?.classList.add('is-hidden');
+        tag?.classList.remove('is-hidden');
+        await loadFaceitRegions();
+        CS2_REGIONS = [...FACEIT_REGIONS];
+        if ($('cs2-title')) $('cs2-title').textContent = 'FACEIT CS2';
+        if ($('cs2-panel-desc') || document.querySelector('#cs2-title + .panel-desc, .panel-desc')) {
+          const desc = document.querySelector('[aria-labelledby="cs2-title"] .panel-desc');
+          if (desc) desc.textContent = 'AWS S3 near FACEIT DCs · same method as ping extension';
+        }
+        if ($('btn-cs2-label') && !cs2Running) {
+          $('btn-cs2-label').textContent = 'FACEIT Test';
+        }
+      } else {
+        pick?.classList.remove('is-hidden');
+        tag?.classList.add('is-hidden');
+        if (!ALL_CS2_REGIONS.length) await loadCs2Regions();
+        applyAreaFilter(selectedArea);
+        if ($('cs2-title')) $('cs2-title').textContent = 'CS2 regions';
+        const desc = document.querySelector('[aria-labelledby="cs2-title"] .panel-desc');
+        if (desc) desc.textContent = 'Valve SDR by region · ping · jitter · loss';
+        if ($('btn-cs2-label') && !cs2Running) {
+          $('btn-cs2-label').textContent = 'CS2 Test';
+        }
+      }
+      initCs2Table();
+      // Fade bar out smoothly when switching Valve ↔ FACEIT (no abrupt shrink)
+      await fadeCs2BarOut('Ready');
+      refreshCs2Note();
+    }
+
+    function continentToArea(continentCode, countryCode) {
+      const cc = (countryCode || '').toUpperCase();
+      const cont = (continentCode || '').toUpperCase();
+      if (cc === 'CN' || cc === 'HK' || cc === 'MO' || cc === 'TW') {
+        return 'Asia Pacific';
+      }
+      if (cont === 'EU') return 'Europe';
+      if (cont === 'NA') return 'North America';
+      if (cont === 'SA') return 'South America';
+      if (cont === 'AF') return 'Africa';
+      if (cont === 'OC') return 'Oceania';
+      if (cont === 'AS') {
+        // Middle East countries often under AS
+        if (['AE', 'SA', 'QA', 'BH', 'KW', 'OM', 'IL', 'JO', 'IQ', 'IR', 'TR'].includes(cc)) {
+          return 'Middle East';
+        }
+        return 'Asia Pacific';
+      }
+      // Cloudflare colo fallback handled separately
+      return null;
+    }
+
+    const COLO_TO_AREA = {
+      IAD: 'North America', EWR: 'North America', LAX: 'North America', SJC: 'North America',
+      SEA: 'North America', DEN: 'North America', DFW: 'North America', ORD: 'North America',
+      ATL: 'North America', MIA: 'North America', YYZ: 'North America',
+      LHR: 'Europe', CDG: 'Europe', AMS: 'Europe', FRA: 'Europe', MAD: 'Europe',
+      ARN: 'Europe', WAW: 'Europe', VIE: 'Europe', MXP: 'Europe', DUB: 'Europe',
+      NRT: 'Asia Pacific', KIX: 'Asia Pacific', ICN: 'Asia Pacific', SIN: 'Asia Pacific',
+      HKG: 'Asia Pacific', BOM: 'Asia Pacific', MAA: 'Asia Pacific', BKK: 'Asia Pacific',
+      SYD: 'Oceania', MEL: 'Oceania',
+      GRU: 'South America', EZE: 'South America', SCL: 'South America', LIM: 'South America',
+      DXB: 'Middle East', BAHR: 'Middle East',
+      JNB: 'Africa', CPT: 'Africa',
+    };
+
+    async function detectDefaultArea() {
+      // 1) geojs continent from public IP
+      try {
+        const r = await fetchTimeout('https://get.geojs.io/v1/ip/geo.json', { mode: 'cors' }, 5000);
+        if (r.ok) {
+          const g = await r.json();
+          const area = continentToArea(g.continent_code, g.country_code || g.country);
+          if (area) return { area, via: 'ip', country: g.country_code || g.country };
+        }
+      } catch {}
+
+      // 2) ipapi.co fallback
+      try {
+        const r = await fetchTimeout('https://ipapi.co/json/', { mode: 'cors' }, 5000);
+        if (r.ok) {
+          const g = await r.json();
+          const area = continentToArea(g.continent_code, g.country_code || g.country);
+          if (area) return { area, via: 'ip', country: g.country_code || g.country };
+          // country-only mapping
+          const cc = (g.country_code || '').toUpperCase();
+          if (['US', 'CA', 'MX'].includes(cc)) return { area: 'North America', via: 'ip', country: cc };
+          if (['BR', 'AR', 'CL', 'PE', 'CO', 'UY'].includes(cc)) return { area: 'South America', via: 'ip', country: cc };
+          if (['AU', 'NZ'].includes(cc)) return { area: 'Oceania', via: 'ip', country: cc };
+          if (['AE', 'SA', 'QA', 'BH'].includes(cc)) return { area: 'Middle East', via: 'ip', country: cc };
+          if (['ZA', 'NG', 'EG', 'KE'].includes(cc)) return { area: 'Africa', via: 'ip', country: cc };
+          if (cc === 'CN') return { area: 'Asia Pacific', via: 'ip', country: cc };
+          if (['JP', 'KR', 'SG', 'IN', 'TH', 'PH', 'ID', 'MY', 'VN', 'HK', 'TW'].includes(cc)) {
+            return { area: 'Asia Pacific', via: 'ip', country: cc };
+          }
+        }
+      } catch {}
+
+      // 3) Cloudflare colo from edge pill text "(XXX)"
+      try {
+        const edge = ($('meta-edge')?.textContent || '');
+        const m = edge.match(/\(([A-Z0-9]{3})\)/);
+        if (m && COLO_TO_AREA[m[1]]) {
+          return { area: COLO_TO_AREA[m[1]], via: 'colo', colo: m[1] };
+        }
+      } catch {}
+
+      return { area: 'Europe', via: 'default' };
+    }
+
+    async function loadCs2Regions() {
+      try {
+        const r = await fetch('/cs2-sdr.json', { cache: 'default' });
+        if (!r.ok) throw new Error('SDR list HTTP ' + r.status);
+        const data = await r.json();
+        const list = Array.isArray(data.regions) ? data.regions : [];
+        if (!list.length) throw new Error('Empty SDR list');
+        ALL_CS2_REGIONS = list.map((r) => ({
+          code: r.code,
+          name: r.name || r.desc || r.code,
+          detail: r.detail || r.desc || '',
+          ips: Array.isArray(r.ips) ? r.ips : [],
+          probe: r.probe,
+          aws: r.aws || '',
+          area: classifyArea(r),
+          cc: countryCodeFor(r),
+        }));
+        cs2DataMeta = {
+          fetchedAt: data.fetchedAt,
+          source: data.source,
+          count: ALL_CS2_REGIONS.length,
+        };
+      } catch (err) {
+        console.warn('Failed to load cs2-sdr.json', err);
+        ALL_CS2_REGIONS = [
+          { code: 'ams', name: 'Amsterdam', detail: 'Netherlands', ips: ['155.133.248.36'], probe: 'https://dynamodb.eu-west-2.amazonaws.com/', area: 'Europe' },
+          { code: 'lhr', name: 'London', detail: 'England', ips: ['162.254.196.66'], probe: 'https://dynamodb.eu-west-2.amazonaws.com/', area: 'Europe' },
+          { code: 'fra', name: 'Frankfurt', detail: 'Germany', ips: ['155.133.226.68'], probe: 'https://dynamodb.eu-central-1.amazonaws.com/', area: 'Europe' },
+          { code: 'iad', name: 'Sterling', detail: 'Virginia', ips: ['162.254.192.88'], probe: 'https://dynamodb.us-east-1.amazonaws.com/', area: 'North America' },
+          { code: 'sea', name: 'Seattle', detail: 'Washington', ips: ['205.196.6.135'], probe: 'https://dynamodb.us-west-2.amazonaws.com/', area: 'North America' },
+          { code: 'gru', name: 'Sao Paulo', detail: 'Brazil', ips: ['155.133.227.35'], probe: 'https://dynamodb.sa-east-1.amazonaws.com/', area: 'South America' },
+          { code: 'sgp', name: 'Singapore', detail: 'Singapore', ips: ['103.10.124.116'], probe: 'https://dynamodb.ap-southeast-1.amazonaws.com/', area: 'Asia Pacific' },
+          { code: 'tyo', name: 'Tokyo Koto City', detail: 'Japan', ips: ['45.121.184.5'], probe: 'https://dynamodb.ap-northeast-1.amazonaws.com/', area: 'Asia Pacific' },
+          { code: 'syd', name: 'Sydney', detail: 'Australia', ips: ['103.10.125.20'], probe: 'https://dynamodb.ap-southeast-2.amazonaws.com/', area: 'Oceania' },
+        ];
+        cs2DataMeta = { count: ALL_CS2_REGIONS.length, fallback: true };
+      }
+      // ensure country codes on all rows
+      ALL_CS2_REGIONS = ALL_CS2_REGIONS.map((r) => ({
+        ...r,
+        area: r.area || classifyArea(r),
+        cc: r.cc || countryCodeFor(r),
+      })).filter((r) => !isChinaServer(r) && r.area !== 'China');
+
+      if (!defaultAreaResolved) {
+        const detected = await detectDefaultArea();
+        selectedArea = detected.area || 'Europe';
+        defaultAreaResolved = true;
+        const known = AREA_ORDER.includes(selectedArea);
+        if (!known) selectedArea = 'Europe';
+        setRegionValue(selectedArea, { silent: true });
+        cs2DataMeta.defaultArea = selectedArea;
+        cs2DataMeta.defaultVia = detected.via;
+      } else {
+        selectedArea = getRegionValue() || selectedArea;
+      }
+
+      applyAreaFilter(selectedArea);
+      return CS2_REGIONS;
+    }
+
+    function initCs2Table() {
+      const body = $('cs2-tbody');
+      body.innerHTML = '';
+      cs2State.clear();
+      CS2_REGIONS.forEach((r, i) => {
+        const tr = document.createElement('tr');
+        tr.id = `cs2-row-${r.code}`;
+        tr.className = 'pending';
+        if (!prefersReducedMotion()) {
+          tr.style.animation = `rowIn 0.35s var(--ease) ${0.03 * i}s both`;
+        }
+        const ip0 = (r.ips && r.ips[0]) || '—';
+        const cc = r.cc || countryCodeFor(r);
+        tr.innerHTML = `
+          <td>
+            <div class="region-cell">
+              ${flagHtml(cc)}
+              <div class="region-text">
+                <span class="region">${r.name}</span>
+                <span class="code">${r.code.toUpperCase()} · ${r.detail || ''}</span>
+                <span class="code ip">${ip0}${r.ips && r.ips.length > 1 ? ` · +${r.ips.length - 1}` : ''}</span>
+              </div>
+            </div>
+          </td>
+          <td class="c-ping">—</td>
+          <td class="c-jitter">—</td>
+          <td class="c-loss">—</td>
+        `;
+        body.appendChild(tr);
+        cs2State.set(r.code, { ...r, ping: null, jitter: null, loss: null, status: 'pending' });
+      });
+      const best = $('cs2-best');
+      best.textContent = CS2_REGIONS.length
+        ? (cs2Mode === 'faceit'
+            ? `${CS2_REGIONS.length} FACEIT regions`
+            : `${CS2_REGIONS.length} servers · ${selectedArea}`)
+        : 'No servers in this region';
+      best.className = 'cs2-best';
+      $('cs2-status').textContent = 'Idle';
+      $('cs2-status').classList.remove('active');
+      // Progress reset is handled by callers (fade on mode switch / after complete)
+      // Keep idle label if nothing else is driving it
+      if ($('cs2-prog-label') && !cs2Running) {
+        const el = $('cs2-fill');
+        const w = el ? (parseFloat(el.style.width) || 0) : 0;
+        if (w < 1) setCs2Progress(0, 'Ready', { hard: true });
+      }
+    }
+
+    function updateCs2Row(code, data) {
+      const tr = document.getElementById(`cs2-row-${code}`);
+      if (!tr) return;
+      const prev = cs2State.get(code) || {};
+      const next = { ...prev, ...data };
+      cs2State.set(code, next);
+
+      tr.classList.remove('pending', 'testing', 'best');
+      if (next.status === 'testing') tr.classList.add('testing');
+      else if (next.status === 'pending') tr.classList.add('pending');
+
+      const pingEl = tr.querySelector('.c-ping');
+      const jitEl = tr.querySelector('.c-jitter');
+      const lossEl = tr.querySelector('.c-loss');
+
+      if (next.status === 'testing') {
+        pingEl.textContent = '…';
+        pingEl.className = 'c-ping';
+        jitEl.textContent = '…';
+        jitEl.className = 'c-jitter';
+        lossEl.textContent = '…';
+        lossEl.className = 'c-loss';
+      } else if (next.ping == null) {
+        const dead = next.unreachable || next.loss >= 1;
+        pingEl.textContent = dead ? 'timeout' : '—';
+        pingEl.className = 'c-ping tone-poor';
+        jitEl.textContent = dead ? '—' : '—';
+        jitEl.className = 'c-jitter tone-poor';
+        lossEl.textContent = dead ? '100%' : '—';
+        lossEl.className = 'c-loss tone-poor';
+      } else {
+        const lossPct = next.loss * 100;
+        pingEl.textContent = formatMs(next.ping) + ' ms';
+        pingEl.className = 'c-ping tone-' + rateCs2Ping(next.ping);
+        jitEl.textContent = formatMs(next.jitter) + ' ms';
+        jitEl.className = 'c-jitter tone-' + rateCs2Jitter(next.jitter);
+        lossEl.textContent = formatLoss(lossPct) + '%';
+        lossEl.className = 'c-loss tone-' + rateCs2Loss(lossPct);
+      }
+
+      // Re-rank only after a finished sample (avoid thrashing on "testing…")
+      if (next.status === 'done' || (next.ping != null && next.status !== 'testing')) {
+        sortCs2Table({ animate: true });
+      }
+    }
+
+    let sortAnimToken = 0;
+
+    function sortCs2Table({ animate = false } = {}) {
+      const body = $('cs2-tbody');
+      if (!body) return;
+      const rows = [...body.querySelectorAll('tr')];
+      if (!rows.length) return;
+
+      if (prefersReducedMotion()) animate = false;
+
+      // FIRST — capture positions before reorder
+      const first = new Map();
+      if (animate) {
+        rows.forEach((r) => first.set(r, r.getBoundingClientRect()));
+      }
+
+      rows.sort((a, b) => {
+        const da = cs2State.get(a.id.replace('cs2-row-', ''));
+        const db = cs2State.get(b.id.replace('cs2-row-', ''));
+        const pa = da?.ping, pb = db?.ping;
+        if (pa == null && pb == null) return 0;
+        if (pa == null) return 1;
+        if (pb == null) return -1;
+        if (pa !== pb) return pa - pb;
+        return (da?.name || '').localeCompare(db?.name || '');
+      });
+
+      // Check if order actually changed
+      const prevOrder = [...body.querySelectorAll('tr')].map((r) => r.id);
+      const nextOrder = rows.map((r) => r.id);
+      const orderChanged = prevOrder.some((id, i) => id !== nextOrder[i]);
+
+      rows.forEach((r) => body.appendChild(r));
+
+      rows.forEach((r) => r.classList.remove('best'));
+      const bestRow = rows.find((r) => cs2State.get(r.id.replace('cs2-row-', ''))?.ping != null);
+      if (bestRow) {
+        bestRow.classList.add('best');
+        const d = cs2State.get(bestRow.id.replace('cs2-row-', ''));
+        const tone = rateCs2Ping(d.ping);
+        const el = $('cs2-best');
+        el.className = 'cs2-best tone-' + tone;
+        el.innerHTML = `Best: <strong>${d.name}</strong> · ${formatMs(d.ping)} ms`;
+      }
+
+      if (!animate || !orderChanged || !first.size) return;
+
+      // LAST + INVERT + PLAY (FLIP)
+      const token = ++sortAnimToken;
+      const ease = 'cubic-bezier(0.22, 1, 0.36, 1)';
+      const duration = 480;
+
+      rows.forEach((r) => {
+        const f = first.get(r);
+        if (!f) return;
+        const last = r.getBoundingClientRect();
+        const dy = f.top - last.top;
+        if (Math.abs(dy) < 0.5) return;
+
+        r.style.transition = 'none';
+        r.style.transform = `translateY(${dy}px)`;
+        r.style.willChange = 'transform';
+        r.style.zIndex = '1';
+      });
+
+      // force layout
+      body.offsetHeight;
+
+      requestAnimationFrame(() => {
+        if (token !== sortAnimToken) return;
+        rows.forEach((r) => {
+          if (!r.style.transform) return;
+          r.style.transition = `transform ${duration}ms ${ease}`;
+          r.style.transform = 'translateY(0)';
+        });
+      });
+
+      window.setTimeout(() => {
+        if (token !== sortAnimToken) return;
+        rows.forEach((r) => {
+          r.style.transition = '';
+          r.style.transform = '';
+          r.style.willChange = '';
+          r.style.zIndex = '';
+        });
+      }, duration + 40);
+    }
+
+    async function probeOnce(endpoint, timeout = 2000) {
+      if (!endpoint) return null;
+      const url = endpoint.includes('?')
+        ? `${endpoint}&_=${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
+        : `${endpoint}?_=${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+      const t0 = performance.now();
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeout);
+      try {
+        await fetch(url, {
+          mode: 'no-cors',
+          cache: 'no-store',
+          credentials: 'omit',
+          signal: ctrl.signal,
+        });
+      } catch {
+        // network error / abort — wall clock still useful if not instant
+      } finally {
+        clearTimeout(timer);
+      }
+      const ms = performance.now() - t0;
+
+      if (ms >= timeout - 40) return null; // hung until abort
+      if (ms < 5) return null; // mixed-content / instant browser reject
+      return ms;
+    }
+
+    /**
+     * Race https + http (when allowed). Many FACEIT markers only answer one.
+     * Avoids waiting full timeout on a dead scheme before trying the other.
+     */
+    async function probeAny(urls, timeout = 2000) {
+      const list = [...new Set((urls || []).filter(Boolean))];
+      if (!list.length) return null;
+
+      // Prefer racing a few URLs so a blackholed https://IP doesn't block http
+      return await new Promise((resolve) => {
+        let pending = list.length;
+        let settled = false;
+        const finish = (val) => {
+          if (settled) return;
+          if (val != null) {
+            settled = true;
+            resolve(val);
+          } else if (--pending <= 0) {
+            settled = true;
+            resolve(null);
+          }
+        };
+        for (const u of list) {
+          probeOnce(u, timeout).then(finish);
+        }
+      });
+    }
+
+    async function probeRegion(region, { samples = 4 } = {}) {
+      // FACEIT (extension method): HEAD to S3 co-located with FACEIT DCs, median of samples
+      if (region.source === 'faceit' || region.method === 's3-head') {
+        return probeFaceitRegion(region);
+      }
+
+      const urls = (region.probes && region.probes.length)
+        ? region.probes
+        : [region.probe].filter(Boolean);
+
+      await probeAny(urls, 1800);
+
+      const times = [];
+      let fails = 0;
+      for (let i = 0; i < samples; i++) {
+        const ms = await probeAny(urls, 1800);
+        if (ms == null) fails++;
+        else times.push(ms);
+        await sleep(15);
+      }
+
+      if (!times.length) {
+        return {
+          code: region.code,
+          ping: null,
+          jitter: null,
+          loss: 1,
+          status: 'done',
+          unreachable: true,
+        };
+      }
+
+      const sorted = [...times].sort((a, b) => a - b);
+      const best = sorted[0];
+      let jSum = 0;
+      for (let i = 1; i < times.length; i++) jSum += Math.abs(times[i] - times[i - 1]);
+
+      return {
+        code: region.code,
+        ping: best,
+        jitter: times.length > 1 ? jSum / (times.length - 1) : 0,
+        loss: fails / samples,
+        status: 'done',
+        unreachable: false,
+      };
+    }
+
+    /**
+     * Same algorithm as github.com/AntsiferovMaxim/faceit-ping-extension:
+     * HEAD + no-cors to AWS S3 in the FACEIT region, warmup + 3 samples → median.
+     */
+    async function singleFaceitPing(url, timeout = 3000) {
+      if (!url) return null;
+      const full = url.includes('?')
+        ? `${url}&_=${Date.now()}`
+        : `${url}?_=${Date.now()}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeout);
+      try {
+        const start = performance.now();
+        await fetch(full, {
+          method: 'HEAD',
+          cache: 'no-store',
+          mode: 'no-cors',
+          signal: ctrl.signal,
+        });
+        const ms = performance.now() - start;
+        if (ms >= timeout - 40) return null;
+        if (ms < 1) return null;
+        return Math.round(ms);
+      } catch (err) {
+        // Extension returns null on any error including network TypeError.
+        // For opaque no-cors, fetch usually resolves; aborts → null.
+        return null;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function probeFaceitRegion(region) {
+      const url = (region.probes && region.probes[0]) || region.probe || region.pingUrl;
+      // warmup
+      await singleFaceitPing(url);
+
+      const samples = [];
+      let fails = 0;
+      const N = 3;
+      for (let i = 0; i < N; i++) {
+        const t = await singleFaceitPing(url);
+        if (t == null) fails++;
+        else samples.push(t);
+        await sleep(30);
+      }
+
+      if (!samples.length) {
+        return {
+          code: region.code,
+          ping: null,
+          jitter: null,
+          loss: 1,
+          status: 'done',
+          unreachable: true,
+        };
+      }
+
+      samples.sort((a, b) => a - b);
+      const median = samples[Math.floor(samples.length / 2)];
+      let jSum = 0;
+      for (let i = 1; i < samples.length; i++) jSum += Math.abs(samples[i] - samples[i - 1]);
+
+      return {
+        code: region.code,
+        ping: median,
+        jitter: samples.length > 1 ? jSum / (samples.length - 1) : 0,
+        loss: fails / N,
+        status: 'done',
+        unreachable: false,
+      };
+    }
+
+    async function measureCs2(onProgress) {
+      const results = [];
+      const batchSize = cs2Mode === 'faceit' ? 3 : 4;
+      const total = CS2_REGIONS.length;
+      for (let i = 0; i < total; i += batchSize) {
+        const batch = CS2_REGIONS.slice(i, i + batchSize);
+        batch.forEach((r) => updateCs2Row(r.code, { status: 'testing' }));
+        const names = batch.map((r) => r.name).join(', ');
+        onProgress?.({
+          done: i,
+          total,
+          label: `Probing ${names}`,
+        });
+        const part = await Promise.all(batch.map((r) => probeRegion(r)));
+        part.forEach((res) => {
+          updateCs2Row(res.code, res);
+          results.push(res);
+        });
+        onProgress?.({
+          done: Math.min(i + batchSize, total),
+          total,
+          label: `Probing ${names}`,
+        });
+      }
+      return results;
+    }
+
+    // ---------- buttons ----------
+    function setSpeedBtn(running, label) {
+      const btn = $('btn-speed');
+      btn.disabled = running;
+      btn.classList.toggle('running', running);
+      $('btn-speed-label').textContent = label;
+      $('speed-status').textContent = running ? 'Running' : (label.includes('again') ? 'Complete' : 'Ready');
+      $('speed-status').classList.toggle('active', running);
+      $('edge-pill').classList.toggle('live', running || cs2Running);
+    }
+
+    function setCs2Btn(running, label) {
+      const btn = $('btn-cs2');
+      btn.disabled = running;
+      btn.classList.toggle('running', running);
+      $('btn-cs2-label').textContent = label;
+      $('cs2-status').textContent = running ? 'Probing' : (label.includes('again') ? 'Complete' : 'Idle');
+      $('cs2-status').classList.toggle('active', running);
+      $('edge-pill').classList.toggle('live', running || speedRunning);
+      setRegionDisabled(running);
+      $('mode-valve') && ($('mode-valve').disabled = running);
+      $('mode-faceit') && ($('mode-faceit').disabled = running);
+    }
+
+    // ---------- SPEED TEST ----------
+    async function runSpeedTest() {
+      if (speedRunning) return;
+      speedRunning = true;
+      clearError();
+      // Drain metric bars like the main/CS2 progress bars before a new run
+      await fadeMetricBarsOut();
+      resetSpeedMetrics();
+      setSpeedBtn(true, 'Testing…');
+      showMeterBar();
+      setOverallT(0);
+      setupMeter('ms');
+      setMeterT(0, { hard: true });
+      setPhase('Latency', '—', 'ms');
+      $('meter-caption').textContent = 'Warming up';
+
+      try {
+        setupMeter('ms');
+        const lat = await measureLatency({
+          samples: 24,
+          onSample(ms, i, n) {
+            setPhase('Latency', ms, 'ms');
+            setOverallT(2 + (i / n) * 22);
+            $('meter-caption').textContent = `Sample ${i} / ${n}`;
+            setMetricNum('latency', ms);
+            pushBloatSample(ms, 'idle');
+          },
+        });
+        paintMetric('latency', lat.latency, rateLatency);
+        paintMetric('jitter', lat.jitter, rateJitter);
+        paintMetric('minlat', lat.min, rateLatency);
+        setStrip('st-maxlat', formatMs(lat.max) + ' ms', rateLatency(lat.max).tone);
+        setStrip('st-minlat', formatMs(lat.min) + ' ms', rateLatency(lat.min).tone);
+        setStrip('st-samples', String(lat.samples.length));
+        const sortedLat = [...lat.samples].sort((a, b) => a - b);
+        const p95 = percentile(sortedLat, 0.95);
+        setStrip('st-p95', formatMs(p95) + ' ms', rateLatency(p95).tone);
+        const range = Math.max(0, lat.max - lat.min);
+        setStrip('st-range', formatMs(range) + ' ms', range <= 10 ? 'good' : range <= 30 ? 'fair' : 'poor');
+        setPhase('Latency', lat.latency, 'ms');
+        setOverallT(26);
+        await sleep(140);
+
+        setupMeter('pct');
+        setPhase('Packet loss', 0, '%');
+        $('meter-caption').textContent = 'Probing loss';
+        $('meter-peak').textContent = '—';
+        const loss = await measurePacketLoss({
+          packets: 40,
+          timeout: 450,
+          onProgress({ sent, lost, pct }) {
+            setPhase('Packet loss', pct, '%');
+            setOverallT(26 + (sent / 40) * 14);
+            $('meter-caption').textContent = `${lost} / ${sent} lost`;
+            setMetricNum('loss', pct);
+            setMeterT(Math.min(100, pct * 20));
+          },
+        });
+        paintMetric('loss', loss.pct, rateLoss);
+        setPhase('Packet loss', loss.pct, '%');
+        setOverallT(42);
+        await sleep(140);
+
+        setupMeter('mbps');
+        setPhase('Download', '—', 'Mbps');
+        $('meter-caption').textContent = 'Download';
+        const dl = await measureDownload(({ mbps, step, total, loaded }) => {
+          setPhase('Download', mbps, 'Mbps');
+          setOverallT(42 + (step / total) * 30);
+          $('meter-caption').textContent = `Pass ${step} / ${total}`;
+          setMetricNum('download', mbps);
+          if (loaded != null) {
+            setStrip('st-loaded', formatMs(loaded) + ' ms', rateLatency(loaded).tone);
+            setMetricNum('loaded', loaded);
+            pushBloatSample(loaded, 'load');
+          }
+          if (Number.isFinite(mbps)) {
+            setStrip('st-peakdl', formatSpeed(mbps) + ' Mbps', rateDownload(mbps).tone);
+          }
+        });
+        paintMetric('download', dl.download, rateDownload);
+        if (dl.loadedLat != null) {
+          setStrip('st-loaded', formatMs(dl.loadedLat) + ' ms', rateLatency(dl.loadedLat).tone);
+          paintMetric('loaded', dl.loadedLat, rateLatency);
+        }
+        setStrip('st-multi', `${dl.multi}×`);
+        if (peakValue > 0 && meterMode === 'mbps') {
+          setStrip('st-peakdl', formatSpeed(peakValue) + ' Mbps', rateDownload(peakValue).tone);
+        } else if (dl.download != null) {
+          setStrip('st-peakdl', formatSpeed(dl.download) + ' Mbps', rateDownload(dl.download).tone);
+        }
+        // Lock bufferbloat numbers after load phase; score bar waits for full test end
+        finalizeBloatScore(lat.latency, dl.loadedLat ?? bloatLoadedMs, { applyScoreBar: false });
+        if (bloatBarMode === 'progress') setBloatBar(88, { rate: 1.3 });
+        setPhase('Download', dl.download, 'Mbps');
+        setOverallT(74);
+        await sleep(140);
+
+        setupMeter('mbps');
+        setPhase('Upload', '—', 'Mbps');
+        $('meter-caption').textContent = 'Upload';
+        const upload = await measureUpload(({ mbps, step, total }) => {
+          setPhase('Upload', mbps, 'Mbps');
+          setOverallT(74 + (step / total) * 26);
+          $('meter-caption').textContent = `Pass ${step} / ${total}`;
+          setMetricNum('upload', mbps);
+          if (Number.isFinite(mbps)) {
+            setStrip('st-peakul', formatSpeed(mbps) + ' Mbps', rateUpload(mbps).tone);
+          }
+        });
+        setMetricNum('upload', upload);
+        setPhase('Upload', upload, 'Mbps');
+        setOverallT(100);
+        smooth.overall.set(100, { hard: true });
+        const obDone = $('overall-bar');
+        if (obDone) obDone.style.width = '100%';
+
+        // Peak up from last mbps peak if available
+        if (peakValue > 0 && meterMode === 'mbps') {
+          setStrip('st-peakul', formatSpeed(peakValue) + ' Mbps', rateUpload(peakValue).tone);
+        } else if (upload != null) {
+          setStrip('st-peakul', formatSpeed(upload) + ' Mbps', rateUpload(upload).tone);
+        }
+
+        // Aggregate throughput + ratio
+        if (Number.isFinite(dl.download) && Number.isFinite(upload)) {
+          setStrip('st-total', formatSpeed(dl.download + upload) + ' Mbps');
+          const ratio = upload > 0.05 ? (dl.download / upload) : null;
+          if (ratio != null) setStrip('st-ratio', ratio >= 10 ? ratio.toFixed(0) + ':1' : ratio.toFixed(1) + ':1');
+        }
+
+        // Bufferbloat score: idle vs under-download-load latency
+        const idleMs = lat.latency;
+        const loadedMs = dl.loadedLat;
+        if (Number.isFinite(idleMs) && Number.isFinite(loadedMs)) {
+          const delta = Math.max(0, loadedMs - idleMs);
+          const br = rateBufferbloat(delta);
+          const bc = $('bloat-card');
+          if (bc) {
+            bc.classList.remove('tone-good', 'tone-fair', 'tone-poor');
+            if (br.tone) bc.classList.add('tone-' + br.tone);
+          }
+          if ($('bloat-score')) $('bloat-score').textContent = String(br.score);
+          if ($('bloat-letter')) $('bloat-letter').textContent = br.letter;
+          if ($('bloat-idle')) $('bloat-idle').textContent = formatMs(idleMs) + ' ms';
+          if ($('bloat-loaded')) $('bloat-loaded').textContent = formatMs(loadedMs) + ' ms';
+          if ($('bloat-delta')) {
+            $('bloat-delta').textContent =
+              (delta < 0.5 ? '±0 ms' : '+' + formatMs(delta) + ' ms') + ' · ' + br.label;
+          }
+          // Full speed test done — morph progress bar into the real score
+          bloatBarMode = 'score';
+          setBloatBar(br.score ?? br.pct, { rate: 2.2 });
+          if ($('bloat-note')) {
+            $('bloat-note').textContent = br.score >= 90
+              ? 'Minimal queueing under load — excellent for games and video calls.'
+              : br.score >= 70
+                ? 'Mild latency rise under load — fine for most use; competitive play may notice it.'
+                : br.score >= 50
+                  ? 'Noticeable bufferbloat — large downloads can spike your ping.'
+                  : 'Severe bufferbloat — try SQM/cake on your router or check Wi‑Fi congestion.';
+          }
+        } else if (bloatIdleMs != null && bloatLoadedMs != null) {
+          bloatBarMode = 'score';
+          finalizeBloatScore(bloatIdleMs, bloatLoadedMs, { applyScoreBar: true });
+        }
+
+        document.querySelectorAll('.phase-chip').forEach((c) => {
+          c.classList.remove('active');
+          c.classList.add('done');
+        });
+        $('phase-label').textContent = 'Complete';
+        $('meter-caption').textContent = 'Complete';
+        // Finish bar at full, then fade + drain to 0 like CS2
+        setMeterT(100, { rate: 7 });
+        await waitMeterNear(100, 1000);
+        $('meter-fill')?.classList.remove('running');
+        // Dual hero: download + upload, same smooth style
+        enterLiveDual(dl.download, upload, { hard: false });
+        setSpeedBtn(false, 'Test again');
+        await sleep(280);
+        await fadeMeterOut('Complete');
+      } catch (err) {
+        console.error(err);
+        setupMeter('idle');
+        await fadeMeterOut('Failed');
+        setSpeedBtn(false, 'Try again');
+        $('speed-status').textContent = 'Failed';
+        $('phase-label').textContent = 'Error';
+        exitLiveDual();
+        setLiveNumber(null, 'dash');
+        if ($('live-unit')) $('live-unit').textContent = 'failed';
+        $('meter-caption').textContent = 'Failed';
+        showError(
+          err?.name === 'AbortError'
+            ? 'Request timed out. Check your connection and try again.'
+            : err?.message || 'Speed test failed.'
+        );
+      } finally {
+        speedRunning = false;
+      }
+    }
+
+    // ---------- CS2 TEST (only pings — self-contained in CS2 panel) ----------
+    async function runCs2Test() {
+      if (cs2Running) return;
+      cs2Running = true;
+      if (cs2Mode === 'faceit') {
+        if (!FACEIT_REGIONS.length) await loadFaceitRegions();
+        CS2_REGIONS = [...FACEIT_REGIONS];
+      } else if (!CS2_REGIONS.length) {
+        await loadCs2Regions();
+      }
+      initCs2Table();
+      const testingLabel = cs2Mode === 'faceit' ? 'Testing FACEIT…' : 'Testing…';
+      setCs2Btn(true, testingLabel);
+      showCs2Bar();
+      const fill = $('cs2-fill');
+      if (fill) {
+        fill.classList.remove('fade-out');
+        fill.classList.add('running');
+      }
+      // Start from 0 cleanly so the fill animation is pure 0→100
+      setCs2Progress(0, 'Starting…', { hard: true });
+
+      try {
+        await measureCs2(({ done, total, label }) => {
+          const pct = total ? (done / total) * 100 : 0;
+          setCs2Progress(pct, label || `Server ${done} / ${total}`);
+        });
+        // Land on 100%, then gently fade away (no abrupt end)
+        setCs2Progress(100, 'Complete', { rate: 7 });
+        await waitCs2BarNear(100, 1000);
+        setCs2Btn(false, 'Test again');
+        await sleep(280);
+        await fadeCs2BarOut('Complete');
+      } catch (err) {
+        console.error(err);
+        await fadeCs2BarOut('Failed');
+        setCs2Btn(false, 'Try again');
+        $('cs2-status').textContent = 'Failed';
+        showError(err?.message || (cs2Mode === 'faceit' ? 'FACEIT test failed.' : 'CS2 test failed.'));
+      } finally {
+        cs2Running = false;
+      }
+    }
+
+    // boot
+    renderIp();
+    setupMeter('idle');
+    startLoop();
+    function refreshCs2Note() {
+      const note = $('cs2-note');
+      if (!note) return;
+      const shown = CS2_REGIONS.length;
+      if (cs2Mode === 'faceit') {
+        note.textContent = `FACEIT EU · ${shown} regions via AWS S3 HEAD (same as faceit-ping-extension). Approx. DC RTT — not ICMP to game hosts.`;
+        return;
+      }
+      const total = ALL_CS2_REGIONS.length || shown;
+      const via = cs2DataMeta?.defaultVia ? ` · default from ${cs2DataMeta.defaultVia}` : '';
+      note.textContent = cs2DataMeta?.fallback
+        ? `Fallback list · showing ${shown} in ${selectedArea}.`
+        : `Showing ${shown} of ${total} Valve SDR pops (${selectedArea})${via}. HTTPS path probe near each POP — not UDP/ICMP.`;
+    }
+
+    function getRegionValue() {
+      return selectedArea || $('cs2-region-value')?.textContent || 'Europe';
+    }
+
+    function setRegionDisabled(disabled) {
+      const btn = $('cs2-region');
+      if (btn) btn.disabled = !!disabled;
+      if (disabled) closeRegionMenu();
+    }
+
+    function setRegionValue(area, { silent = false } = {}) {
+      const label = area === 'All' ? 'All regions' : area;
+      selectedArea = area;
+      const valEl = $('cs2-region-value');
+      if (valEl) valEl.textContent = label;
+      document.querySelectorAll('#cs2-dd-menu .dd-option').forEach((opt) => {
+        const on = opt.dataset.value === area;
+        opt.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      if (!silent) {
+        applyAreaFilter(area);
+        initCs2Table();
+        refreshCs2Note();
+      }
+    }
+
+    let regionMenuHome = null; // original parent for the portaled menu
+
+    function positionRegionMenu() {
+      const menu = $('cs2-dd-menu');
+      const btn = $('cs2-region');
+      if (!menu || !btn || menu.hidden) return;
+
+      const r = btn.getBoundingClientRect();
+      const gap = 6;
+      const pad = 10;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+
+      // Match trigger width (dropdown is sized so long region names fit)
+      const mw = Math.max(1, r.width);
+      menu.style.width = `${Math.round(mw)}px`;
+      menu.style.minWidth = `${Math.round(mw)}px`;
+      menu.style.maxWidth = `${Math.round(mw)}px`;
+      menu.style.maxHeight = `${Math.min(320, vh - pad * 2)}px`;
+
+      const mh = Math.min(menu.scrollHeight || 280, Math.min(320, vh - pad * 2));
+
+      let top = r.bottom + gap;
+      let origin = 'top center';
+      if (top + mh > vh - pad) {
+        const above = r.top - gap - mh;
+        if (above >= pad) {
+          top = above;
+          origin = 'bottom center';
+        } else {
+          top = Math.max(pad, vh - pad - mh);
+        }
+      }
+      menu.style.transformOrigin = origin;
+
+      // Right-side control: prefer aligning to trigger right if left would overflow
+      let left = r.left;
+      if (left + mw > vw - pad) left = r.right - mw;
+      if (left < pad) left = pad;
+      if (left + mw > vw - pad) left = Math.max(pad, vw - pad - mw);
+
+      menu.style.top = `${Math.round(top)}px`;
+      menu.style.left = `${Math.round(left)}px`;
+    }
+
+    function openRegionMenu() {
+      if (cs2Running) return;
+      const dd = $('cs2-dd');
+      const menu = $('cs2-dd-menu');
+      const btn = $('cs2-region');
+      if (!dd || !menu || !btn || btn.disabled) return;
+
+      // Portal to <body> so ancestor transform/overflow cannot clip or offset fixed coords
+      if (menu.parentElement !== document.body) {
+        regionMenuHome = menu.parentElement;
+        document.body.appendChild(menu);
+      }
+
+      dd.classList.add('open');
+      menu.hidden = false;
+      menu.classList.add('dd-menu-open');
+      btn.setAttribute('aria-expanded', 'true');
+      requestAnimationFrame(() => {
+        positionRegionMenu();
+        requestAnimationFrame(positionRegionMenu);
+      });
+    }
+
+    function closeRegionMenu() {
+      const dd = $('cs2-dd');
+      const menu = $('cs2-dd-menu');
+      const btn = $('cs2-region');
+      if (!dd || !menu || !btn) return;
+      dd.classList.remove('open');
+      menu.hidden = true;
+      menu.classList.remove('dd-menu-open');
+      btn.setAttribute('aria-expanded', 'false');
+      menu.style.top = '';
+      menu.style.left = '';
+      menu.style.width = '';
+      menu.style.minWidth = '';
+      menu.style.maxHeight = '';
+      // Restore into the dropdown root for a11y/DOM consistency
+      if (regionMenuHome && menu.parentElement === document.body) {
+        regionMenuHome.appendChild(menu);
+      }
+    }
+
+    function toggleRegionMenu() {
+      if ($('cs2-dd')?.classList.contains('open')) closeRegionMenu();
+      else openRegionMenu();
+    }
+
+    window.addEventListener('resize', () => {
+      if ($('cs2-dd')?.classList.contains('open')) positionRegionMenu();
+      startBloatGraphLoop();
+    }, { passive: true });
+    // Reposition if the CS2 panel table scrolls (rare) or layout shifts
+    document.getElementById('cs2-tbody')?.closest('.cs2-table-wrap')?.addEventListener('scroll', () => {
+      if ($('cs2-dd')?.classList.contains('open')) closeRegionMenu();
+    }, { passive: true });
+
+    $('mode-valve')?.addEventListener('click', () => setCs2Mode('valve'));
+    $('mode-faceit')?.addEventListener('click', () => setCs2Mode('faceit'));
+
+    $('cs2-region')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleRegionMenu();
+    });
+
+    document.querySelectorAll('#cs2-dd-menu .dd-option').forEach((opt) => {
+      opt.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (cs2Running) return;
+        setRegionValue(opt.dataset.value);
+        closeRegionMenu();
+        $('cs2-region')?.focus();
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      const dd = $('cs2-dd');
+      const menu = $('cs2-dd-menu');
+      if (!dd) return;
+      const inDd = dd.contains(e.target);
+      const inMenu = menu && menu.contains(e.target);
+      if (!inDd && !inMenu) closeRegionMenu();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      const dd = $('cs2-dd');
+      if (!dd?.classList.contains('open')) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeRegionMenu();
+        $('cs2-region')?.focus();
+      }
+    });
+
+    // Defer network bootstrap slightly so first paint isn't competing with geo/IP
+    function bootApp() {
+      Promise.resolve()
+        .then(() => detectEdgeAndIp())
+        .then(() => Promise.all([loadCs2Regions(), loadFaceitRegions().catch(() => {})]))
+        .then(() => {
+          initCs2Table();
+          refreshCs2Note();
+        });
+    }
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(() => bootApp(), { timeout: 900 });
+    } else {
+      setTimeout(bootApp, 0);
+    }
+
+    // Pause rAF when tab hidden; resume only if tweens still running
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      } else if (anySmoothBusy()) {
+        startLoop();
+      }
+    });
+
+    $('btn-speed').addEventListener('click', runSpeedTest);
+    $('btn-cs2').addEventListener('click', runCs2Test);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !speedRunning && !cs2Running) {
+        e.preventDefault();
+        runSpeedTest();
+      }
+    });
+  </script>
+</body>
+</html>

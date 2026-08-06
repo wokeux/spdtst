@@ -1,0 +1,751 @@
+{
+  "source": "https://api.steampowered.com/ISteamApps/GetSDRConfig/v1?appid=730",
+  "via": "https://github.com/oqyh/cs2-Region-Picker",
+  "fetchedAt": "2026-08-06T18:58:26.284Z",
+  "note": "Valve SDR relay IPs. Browser measures HTTPS RTT to nearest cloud edge (not UDP/ICMP).",
+  "regions": [
+    {
+      "code": "pekm",
+      "name": "Alibaba Cloud Beijing - Mobile",
+      "detail": "China",
+      "desc": "Alibaba Cloud Beijing - Mobile (China)",
+      "ips": [
+        "39.156.182.1",
+        "39.156.182.2",
+        "39.156.182.3",
+        "39.156.182.4",
+        "39.156.182.5"
+      ],
+      "lat": 39.91,
+      "lon": 116.38,
+      "probe": "https://dynamodb.ap-northeast-2.amazonaws.com/",
+      "aws": "ap-northeast-2",
+      "distKm": 959
+    },
+    {
+      "code": "pekt",
+      "name": "Alibaba Cloud Beijing - Telecom",
+      "detail": "China",
+      "desc": "Alibaba Cloud Beijing - Telecom (China)",
+      "ips": [
+        "114.113.213.1",
+        "114.113.213.2",
+        "114.113.213.3",
+        "114.113.213.4",
+        "114.113.213.5"
+      ],
+      "lat": 39.91,
+      "lon": 116.38,
+      "probe": "https://dynamodb.ap-northeast-2.amazonaws.com/",
+      "aws": "ap-northeast-2",
+      "distKm": 959
+    },
+    {
+      "code": "peku",
+      "name": "Alibaba Cloud Beijing - Unicom",
+      "detail": "China",
+      "desc": "Alibaba Cloud Beijing - Unicom (China)",
+      "ips": [
+        "111.206.90.1",
+        "111.206.90.2",
+        "111.206.90.3",
+        "111.206.90.4",
+        "111.206.90.5"
+      ],
+      "lat": 39.91,
+      "lon": 116.38,
+      "probe": "https://dynamodb.ap-northeast-2.amazonaws.com/",
+      "aws": "ap-northeast-2",
+      "distKm": 959
+    },
+    {
+      "code": "ctum",
+      "name": "Alibaba Cloud Chengdu - Mobile",
+      "detail": "China",
+      "desc": "Alibaba Cloud Chengdu - Mobile (China)",
+      "ips": [
+        "112.45.45.129",
+        "112.45.45.130",
+        "112.45.45.131",
+        "112.45.45.132",
+        "112.45.45.133",
+        "112.45.45.134"
+      ],
+      "lat": 30.7,
+      "lon": 103.7,
+      "probe": "https://dynamodb.ap-east-1.amazonaws.com/",
+      "aws": "ap-east-1",
+      "distKm": 1400
+    },
+    {
+      "code": "ctut",
+      "name": "Alibaba Cloud Chengdu - Telecom",
+      "detail": "China",
+      "desc": "Alibaba Cloud Chengdu - Telecom (China)",
+      "ips": [
+        "118.123.224.192",
+        "118.123.224.193",
+        "118.123.224.242",
+        "118.123.224.243",
+        "118.123.224.244"
+      ],
+      "lat": 30.7,
+      "lon": 103.7,
+      "probe": "https://dynamodb.ap-east-1.amazonaws.com/",
+      "aws": "ap-east-1",
+      "distKm": 1400
+    },
+    {
+      "code": "ctuu",
+      "name": "Alibaba Cloud Chengdu - Unicom",
+      "detail": "China",
+      "desc": "Alibaba Cloud Chengdu - Unicom (China)",
+      "ips": [
+        "101.206.160.192",
+        "101.206.160.193",
+        "101.206.160.194",
+        "101.206.160.195"
+      ],
+      "lat": 30.7,
+      "lon": 103.7,
+      "probe": "https://dynamodb.ap-east-1.amazonaws.com/",
+      "aws": "ap-east-1",
+      "distKm": 1400
+    },
+    {
+      "code": "pvgm",
+      "name": "Alibaba Cloud Shanghai - Mobile",
+      "detail": "China",
+      "desc": "Alibaba Cloud Shanghai - Mobile (China)",
+      "ips": [
+        "117.185.19.1",
+        "117.185.19.2",
+        "117.185.19.3",
+        "117.185.19.4",
+        "117.185.19.5",
+        "117.185.19.33",
+        "117.185.19.34",
+        "117.185.19.35"
+      ],
+      "lat": 31.2,
+      "lon": 121.5,
+      "probe": "https://dynamodb.ap-northeast-2.amazonaws.com/",
+      "aws": "ap-northeast-2",
+      "distKm": 863
+    },
+    {
+      "code": "pvgt",
+      "name": "Alibaba Cloud Shanghai - Telecom",
+      "detail": "China",
+      "desc": "Alibaba Cloud Shanghai - Telecom (China)",
+      "ips": [
+        "61.152.104.1",
+        "61.152.104.2",
+        "61.152.104.3",
+        "61.152.104.4",
+        "61.152.104.5",
+        "180.163.126.1",
+        "180.163.126.2",
+        "180.163.126.3"
+      ],
+      "lat": 31.2,
+      "lon": 121.5,
+      "probe": "https://dynamodb.ap-northeast-2.amazonaws.com/",
+      "aws": "ap-northeast-2",
+      "distKm": 863
+    },
+    {
+      "code": "pvgu",
+      "name": "Alibaba Cloud Shanghai - Unicom",
+      "detail": "China",
+      "desc": "Alibaba Cloud Shanghai - Unicom (China)",
+      "ips": [
+        "140.206.227.129",
+        "140.206.227.130",
+        "140.206.227.131",
+        "140.206.227.132",
+        "140.206.227.133",
+        "140.206.227.161",
+        "140.206.227.162",
+        "140.206.227.163"
+      ],
+      "lat": 31.2,
+      "lon": 121.5,
+      "probe": "https://dynamodb.ap-northeast-2.amazonaws.com/",
+      "aws": "ap-northeast-2",
+      "distKm": 863
+    },
+    {
+      "code": "ams",
+      "name": "Amsterdam",
+      "detail": "Netherlands",
+      "desc": "Amsterdam (Netherlands)",
+      "ips": [
+        "155.133.248.36",
+        "155.133.248.37",
+        "155.133.248.40",
+        "155.133.248.41"
+      ],
+      "lat": 52.37,
+      "lon": 4.9,
+      "probe": "https://dynamodb.eu-west-2.amazonaws.com/",
+      "aws": "eu-west-2",
+      "distKm": 356
+    },
+    {
+      "code": "atl",
+      "name": "Atlanta",
+      "detail": "Georgia",
+      "desc": "Atlanta (Georgia)",
+      "ips": [
+        "162.254.199.170",
+        "162.254.199.173",
+        "162.254.199.178",
+        "162.254.199.180"
+      ],
+      "lat": 33.76,
+      "lon": -84.39,
+      "probe": "https://dynamodb.us-east-2.amazonaws.com/",
+      "aws": "us-east-2",
+      "distKm": 705
+    },
+    {
+      "code": "eze",
+      "name": "Buenos Aires",
+      "detail": "Argentina",
+      "desc": "Buenos Aires (Argentina)",
+      "ips": [
+        "155.133.255.98",
+        "155.133.255.99",
+        "155.133.255.162",
+        "155.133.255.163"
+      ],
+      "lat": -34.6,
+      "lon": -58.38,
+      "probe": "https://dynamodb.sa-east-1.amazonaws.com/",
+      "aws": "sa-east-1",
+      "distKm": 1681
+    },
+    {
+      "code": "maa2",
+      "name": "Chennai - Ambattur",
+      "detail": "India",
+      "desc": "Chennai - Ambattur (India)",
+      "ips": [
+        "155.133.225.18",
+        "155.133.225.19"
+      ],
+      "lat": 13.11,
+      "lon": 80.15,
+      "probe": "https://dynamodb.ap-south-1.amazonaws.com/",
+      "aws": "ap-south-1",
+      "distKm": 1021
+    },
+    {
+      "code": "ord",
+      "name": "Chicago",
+      "detail": "Illinois",
+      "desc": "Chicago (Illinois)",
+      "ips": [
+        "162.254.193.71",
+        "162.254.193.73",
+        "162.254.193.98",
+        "162.254.193.99"
+      ],
+      "lat": 41.84,
+      "lon": -87.69,
+      "probe": "https://dynamodb.us-east-2.amazonaws.com/",
+      "aws": "us-east-2",
+      "distKm": 444
+    },
+    {
+      "code": "dfw",
+      "name": "Dallas",
+      "detail": "Texas",
+      "desc": "Dallas (Texas)",
+      "ips": [
+        "162.254.194.37",
+        "162.254.194.38",
+        "162.254.194.53",
+        "162.254.194.54"
+      ],
+      "lat": 32.77,
+      "lon": -96.8,
+      "probe": "https://dynamodb.us-east-2.amazonaws.com/",
+      "aws": "us-east-2",
+      "distKm": 1471
+    },
+    {
+      "code": "dxb",
+      "name": "Dubai",
+      "detail": "United Arab Emirates",
+      "desc": "Dubai (United Arab Emirates)",
+      "ips": [
+        "185.25.183.163",
+        "185.25.183.179"
+      ],
+      "lat": 25.25,
+      "lon": 55.3,
+      "probe": "https://dynamodb.me-central-1.amazonaws.com/",
+      "aws": "me-central-1",
+      "distKm": 6
+    },
+    {
+      "code": "fra",
+      "name": "Frankfurt",
+      "detail": "Germany",
+      "desc": "Frankfurt (Germany)",
+      "ips": [
+        "155.133.226.68",
+        "155.133.226.70",
+        "155.133.226.72",
+        "155.133.226.77",
+        "155.133.226.84",
+        "155.133.226.85",
+        "155.133.226.86",
+        "155.133.226.87",
+        "162.254.197.36",
+        "162.254.197.37",
+        "162.254.197.42",
+        "162.254.197.43",
+        "162.254.197.44",
+        "162.254.197.52"
+      ],
+      "lat": 50.12,
+      "lon": 8.68,
+      "probe": "https://dynamodb.eu-central-1.amazonaws.com/",
+      "aws": "eu-central-1",
+      "distKm": 3
+    },
+    {
+      "code": "gum",
+      "name": "Guam",
+      "detail": "GUM",
+      "desc": "Guam",
+      "ips": [
+        "185.25.180.18",
+        "185.25.180.19"
+      ],
+      "lat": 13.444,
+      "lon": 144.794,
+      "probe": "https://dynamodb.ap-northeast-1.amazonaws.com/",
+      "aws": "ap-northeast-1",
+      "distKm": 2527
+    },
+    {
+      "code": "hkg",
+      "name": "Hong Kong",
+      "detail": "HKG",
+      "desc": "Hong Kong",
+      "ips": [
+        "103.28.54.163",
+        "103.28.54.164",
+        "103.28.54.167",
+        "103.28.54.172",
+        "103.28.54.174",
+        "103.28.54.179",
+        "103.28.54.180",
+        "103.28.54.183",
+        "103.28.54.188",
+        "103.28.54.189"
+      ],
+      "lat": 22.31,
+      "lon": 113.92,
+      "probe": "https://dynamodb.ap-east-1.amazonaws.com/",
+      "aws": "ap-east-1",
+      "distKm": 29
+    },
+    {
+      "code": "jnb",
+      "name": "Johannesburg",
+      "detail": "South Africa",
+      "desc": "Johannesburg (South Africa)",
+      "ips": [
+        "155.133.238.178",
+        "155.133.238.194"
+      ],
+      "lat": -26.2,
+      "lon": 28,
+      "probe": "https://dynamodb.af-south-1.amazonaws.com/",
+      "aws": "af-south-1",
+      "distKm": 1258
+    },
+    {
+      "code": "lim",
+      "name": "Lima",
+      "detail": "Peru",
+      "desc": "Lima (Peru)",
+      "ips": [
+        "155.133.244.35",
+        "155.133.244.36",
+        "155.133.244.51",
+        "155.133.244.52"
+      ],
+      "lat": -12.06,
+      "lon": -77.05,
+      "probe": "https://dynamodb.sa-east-1.amazonaws.com/",
+      "aws": "sa-east-1",
+      "distKm": 3456
+    },
+    {
+      "code": "lhr",
+      "name": "London",
+      "detail": "England",
+      "desc": "London (England)",
+      "ips": [
+        "162.254.196.66",
+        "162.254.196.70",
+        "162.254.196.82",
+        "162.254.196.85"
+      ],
+      "lat": 51.51,
+      "lon": -0.13,
+      "probe": "https://dynamodb.eu-west-2.amazonaws.com/",
+      "aws": "eu-west-2",
+      "distKm": 2
+    },
+    {
+      "code": "lax",
+      "name": "Los Angeles",
+      "detail": "California",
+      "desc": "Los Angeles (California)",
+      "ips": [
+        "162.254.195.52",
+        "162.254.195.53",
+        "162.254.195.70",
+        "162.254.195.72"
+      ],
+      "lat": 34.05,
+      "lon": -118.25,
+      "probe": "https://dynamodb.us-west-1.amazonaws.com/",
+      "aws": "us-west-1",
+      "distKm": 497
+    },
+    {
+      "code": "mad",
+      "name": "Madrid",
+      "detail": "Spain",
+      "desc": "Madrid (Spain)",
+      "ips": [
+        "155.133.246.34",
+        "155.133.246.39",
+        "155.133.246.40",
+        "155.133.246.50"
+      ],
+      "lat": 40.23,
+      "lon": 3.34,
+      "probe": "https://dynamodb.eu-south-1.amazonaws.com/",
+      "aws": "eu-south-1",
+      "distKm": 756
+    },
+    {
+      "code": "bom2",
+      "name": "Mumbai",
+      "detail": "India",
+      "desc": "Mumbai (India)",
+      "ips": [
+        "155.133.224.20",
+        "155.133.224.21"
+      ],
+      "lat": 19.18,
+      "lon": 72.99,
+      "probe": "https://dynamodb.ap-south-1.amazonaws.com/",
+      "aws": "ap-south-1",
+      "distKm": 13
+    },
+    {
+      "code": "par",
+      "name": "Paris",
+      "detail": "France",
+      "desc": "Paris (France)",
+      "ips": [
+        "185.25.182.18",
+        "185.25.182.19",
+        "185.25.182.50",
+        "185.25.182.51"
+      ],
+      "lat": 48.86,
+      "lon": 2.35,
+      "probe": "https://dynamodb.eu-west-3.amazonaws.com/",
+      "aws": "eu-west-3",
+      "distKm": 6
+    },
+    {
+      "code": "scl",
+      "name": "Santiago",
+      "detail": "Chile",
+      "desc": "Santiago (Chile)",
+      "ips": [
+        "155.133.249.163",
+        "155.133.249.179"
+      ],
+      "lat": -33.23,
+      "lon": -70.47,
+      "probe": "https://dynamodb.sa-east-1.amazonaws.com/",
+      "aws": "sa-east-1",
+      "distKm": 2566
+    },
+    {
+      "code": "gru",
+      "name": "Sao Paulo",
+      "detail": "Brazil",
+      "desc": "Sao Paulo (Brazil)",
+      "ips": [
+        "155.133.227.35",
+        "155.133.227.40",
+        "155.133.227.41",
+        "155.133.227.51",
+        "155.133.227.56",
+        "155.133.227.57"
+      ],
+      "lat": -23.53,
+      "lon": -46.64,
+      "probe": "https://dynamodb.sa-east-1.amazonaws.com/",
+      "aws": "sa-east-1",
+      "distKm": 5
+    },
+    {
+      "code": "sea",
+      "name": "Seattle",
+      "detail": "Washington",
+      "desc": "Seattle (Washington)",
+      "ips": [
+        "205.196.6.135",
+        "205.196.6.149"
+      ],
+      "lat": 47.61,
+      "lon": -122.33,
+      "probe": "https://dynamodb.us-west-2.amazonaws.com/",
+      "aws": "us-west-2",
+      "distKm": 284
+    },
+    {
+      "code": "seo",
+      "name": "Seoul",
+      "detail": "South Korea",
+      "desc": "Seoul (South Korea)",
+      "ips": [
+        "146.66.152.36",
+        "146.66.152.37",
+        "146.66.152.41",
+        "146.66.152.42"
+      ],
+      "lat": 37.56,
+      "lon": 126.99,
+      "probe": "https://dynamodb.ap-northeast-2.amazonaws.com/",
+      "aws": "ap-northeast-2",
+      "distKm": 7
+    },
+    {
+      "code": "sgp",
+      "name": "Singapore",
+      "detail": "SGP",
+      "desc": "Singapore",
+      "ips": [
+        "103.10.124.116",
+        "103.10.124.117",
+        "103.10.124.118",
+        "103.10.124.119",
+        "103.10.124.120",
+        "103.10.124.121"
+      ],
+      "lat": 1.28,
+      "lon": 103.83,
+      "probe": "https://dynamodb.ap-southeast-1.amazonaws.com/",
+      "aws": "ap-southeast-1",
+      "distKm": 4
+    },
+    {
+      "code": "iad",
+      "name": "Sterling",
+      "detail": "Virginia",
+      "desc": "Sterling (Virginia)",
+      "ips": [
+        "162.254.192.88",
+        "162.254.192.89",
+        "162.254.192.102",
+        "162.254.192.103"
+      ],
+      "lat": 39.01,
+      "lon": -77.43,
+      "probe": "https://dynamodb.us-east-1.amazonaws.com/",
+      "aws": "us-east-1",
+      "distKm": 6
+    },
+    {
+      "code": "sto2",
+      "name": "Stockholm - Bromma",
+      "detail": "Sweden",
+      "desc": "Stockholm - Bromma (Sweden)",
+      "ips": [
+        "155.133.252.37",
+        "155.133.252.38",
+        "155.133.252.52",
+        "155.133.252.53",
+        "155.133.252.84",
+        "155.133.252.85",
+        "155.133.252.86",
+        "155.133.252.87",
+        "155.133.252.88",
+        "155.133.252.89"
+      ],
+      "lat": 59.34,
+      "lon": 17.87,
+      "probe": "https://dynamodb.eu-north-1.amazonaws.com/",
+      "aws": "eu-north-1",
+      "distKm": 14
+    },
+    {
+      "code": "sto",
+      "name": "Stockholm - Kista",
+      "detail": "Sweden",
+      "desc": "Stockholm - Kista (Sweden)",
+      "ips": [
+        "162.254.198.41",
+        "162.254.198.42",
+        "162.254.198.43",
+        "162.254.198.47",
+        "162.254.198.49",
+        "162.254.198.50",
+        "162.254.198.51",
+        "162.254.198.101",
+        "162.254.198.102",
+        "162.254.198.103",
+        "162.254.198.156"
+      ],
+      "lat": 59.4,
+      "lon": 17.9,
+      "probe": "https://dynamodb.eu-north-1.amazonaws.com/",
+      "aws": "eu-north-1",
+      "distKm": 16
+    },
+    {
+      "code": "syd",
+      "name": "Sydney",
+      "detail": "Australia",
+      "desc": "Sydney (Australia)",
+      "ips": [
+        "103.10.125.20",
+        "103.10.125.21",
+        "103.10.125.40",
+        "103.10.125.41"
+      ],
+      "lat": -33.86,
+      "lon": 151.21,
+      "probe": "https://dynamodb.ap-southeast-2.amazonaws.com/",
+      "aws": "ap-southeast-2",
+      "distKm": 5
+    },
+    {
+      "code": "tgdm",
+      "name": "Tencent Guangzhou - Mobile",
+      "detail": "China",
+      "desc": "Tencent Guangzhou - Mobile (China)",
+      "ips": [
+        "120.233.106.112",
+        "120.233.106.113",
+        "120.233.106.114",
+        "120.233.106.115",
+        "120.233.106.116"
+      ],
+      "lat": 23.1,
+      "lon": 113.3,
+      "probe": "https://dynamodb.ap-east-1.amazonaws.com/",
+      "aws": "ap-east-1",
+      "distKm": 128
+    },
+    {
+      "code": "tgdt",
+      "name": "Tencent Guangzhou - Telecom",
+      "detail": "China",
+      "desc": "Tencent Guangzhou - Telecom (China)",
+      "ips": [
+        "183.60.122.2",
+        "183.60.122.3",
+        "183.60.122.4",
+        "183.60.122.5",
+        "183.60.122.6"
+      ],
+      "lat": 23.1,
+      "lon": 113.3,
+      "probe": "https://dynamodb.ap-east-1.amazonaws.com/",
+      "aws": "ap-east-1",
+      "distKm": 128
+    },
+    {
+      "code": "tgdu",
+      "name": "Tencent Guangzhou - Unicom",
+      "detail": "China",
+      "desc": "Tencent Guangzhou - Unicom (China)",
+      "ips": [
+        "58.254.163.32",
+        "58.254.163.33",
+        "58.254.163.34",
+        "58.254.163.35",
+        "58.254.163.36"
+      ],
+      "lat": 23.1,
+      "lon": 113.3,
+      "probe": "https://dynamodb.ap-east-1.amazonaws.com/",
+      "aws": "ap-east-1",
+      "distKm": 128
+    },
+    {
+      "code": "tyo",
+      "name": "Tokyo Koto City",
+      "detail": "Japan",
+      "desc": "Tokyo Koto City (Japan)",
+      "ips": [
+        "45.121.184.5",
+        "45.121.184.6",
+        "45.121.184.24",
+        "45.121.184.25",
+        "45.121.184.26",
+        "45.121.184.27"
+      ],
+      "lat": 35.68,
+      "lon": 139.68,
+      "probe": "https://dynamodb.ap-northeast-1.amazonaws.com/",
+      "aws": "ap-northeast-1",
+      "distKm": 3
+    },
+    {
+      "code": "vie",
+      "name": "Vienna",
+      "detail": "Austria",
+      "desc": "Vienna (Austria)",
+      "ips": [
+        "146.66.155.66",
+        "146.66.155.67",
+        "146.66.155.68",
+        "146.66.155.69",
+        "146.66.155.72",
+        "146.66.155.73"
+      ],
+      "lat": 48.12,
+      "lon": 16.22,
+      "probe": "https://dynamodb.eu-central-1.amazonaws.com/",
+      "aws": "eu-central-1",
+      "distKm": 590
+    },
+    {
+      "code": "waw",
+      "name": "Warsaw",
+      "detail": "Poland",
+      "desc": "Warsaw (Poland)",
+      "ips": [
+        "155.133.230.98",
+        "155.133.230.99",
+        "155.133.230.100",
+        "155.133.230.101",
+        "155.133.230.102",
+        "155.133.230.103"
+      ],
+      "lat": 52.22,
+      "lon": 21,
+      "probe": "https://dynamodb.eu-north-1.amazonaws.com/",
+      "aws": "eu-north-1",
+      "distKm": 808
+    }
+  ]
+}

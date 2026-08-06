@@ -1,0 +1,56 @@
+{
+  "scope": "EU FACEIT",
+  "note": "Same approach as faceit-ping-extension: HTTPS HEAD to AWS S3 co-located with FACEIT EU DCs (not raw game IPs / not ICMP).",
+  "source": "https://github.com/AntsiferovMaxim/faceit-ping-extension",
+  "updatedAt": "2026-08-06",
+  "servers": [
+    {
+      "code": "de",
+      "name": "Germany",
+      "detail": "eu-central-1",
+      "cc": "de",
+      "host": "s3.eu-central-1.amazonaws.com",
+      "pingUrl": "https://s3.eu-central-1.amazonaws.com"
+    },
+    {
+      "code": "nl",
+      "name": "Netherlands",
+      "detail": "eu-west-1",
+      "cc": "nl",
+      "host": "s3.eu-west-1.amazonaws.com",
+      "pingUrl": "https://s3.eu-west-1.amazonaws.com"
+    },
+    {
+      "code": "uk",
+      "name": "United Kingdom",
+      "detail": "eu-west-2",
+      "cc": "gb",
+      "host": "s3.eu-west-2.amazonaws.com",
+      "pingUrl": "https://s3.eu-west-2.amazonaws.com"
+    },
+    {
+      "code": "fr",
+      "name": "France",
+      "detail": "eu-west-3",
+      "cc": "fr",
+      "host": "s3.eu-west-3.amazonaws.com",
+      "pingUrl": "https://s3.eu-west-3.amazonaws.com"
+    },
+    {
+      "code": "se",
+      "name": "Sweden",
+      "detail": "eu-north-1",
+      "cc": "se",
+      "host": "s3.eu-north-1.amazonaws.com",
+      "pingUrl": "https://s3.eu-north-1.amazonaws.com"
+    },
+    {
+      "code": "fi",
+      "name": "Finland",
+      "detail": "eu-north-1",
+      "cc": "fi",
+      "host": "s3.eu-north-1.amazonaws.com",
+      "pingUrl": "https://s3.eu-north-1.amazonaws.com"
+    }
+  ]
+}

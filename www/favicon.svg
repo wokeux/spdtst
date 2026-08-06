@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <rect width="32" height="32" rx="8" fill="#0a0a0a"/>
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" stroke="#2a2a2a"/>
+  <!-- speed waveform -->
+  <path d="M5 17h3.2l2.1-6.2 3.4 12.4 2.6-8.6H27" stroke="#f2f2f2" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- accent tick -->
+  <circle cx="24.5" cy="14.5" r="1.6" fill="#a3a3a3"/>
+</svg>

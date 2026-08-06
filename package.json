@@ -1,0 +1,12 @@
+{
+  "name": "spdtst",
+  "private": true,
+  "version": "1.0.0",
+  "description": "spdtst — lightweight Cloudflare speed test + CS2 / FACEIT latency",
+  "scripts": {
+    "dev": "python3 -m http.server 8080 --bind 0.0.0.0 --directory www",
+    "build": "rm -rf dist && mkdir -p dist && cp -a www/. dist/ && cp dist/index.html dist/404.html",
+    "preview": "python3 -m http.server 8080 --bind 0.0.0.0 --directory dist",
+    "start": "python3 -m http.server 8080 --bind 0.0.0.0 --directory www"
+  }
+}
